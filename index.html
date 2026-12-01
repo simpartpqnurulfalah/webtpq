@@ -4070,7 +4070,7 @@ let dragPengurusState = {
             longPressTimer: null
         };
 
-       function getSavedUrutanPengurus(kategori) {
+        function getSavedUrutanPengurus(kategori) {
             const list = Array.isArray(masterData.pengurus) ? masterData.pengurus : [];
             const marker = `|||URUTAN_${kategori}:`;
 
@@ -4099,6 +4099,22 @@ let dragPengurusState = {
             try {
                 localStorage.setItem(`tpq_urutan_pengurus_${kategori}`, JSON.stringify(orderedIds.map(String)));
             } catch (e) {}
+        }
+
+        function terapkanUrutanPengurus(list, kategori) {
+            const savedIds = getSavedUrutanPengurus(kategori);
+            const hasManualOrder = savedIds.length > 0;
+
+            return [...list].sort((a, b) => {
+                if (hasManualOrder) {
+                    const idxA = savedIds.indexOf(String(a.id));
+                    const idxB = savedIds.indexOf(String(b.id));
+                    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                    if (idxA !== -1) return -1;
+                    if (idxB !== -1) return 1;
+                }
+                return (Number(a.id) || 0) - (Number(b.id) || 0);
+            });
         }
 
         async function simpanUrutanKeServer(kategori, orderedList) {
@@ -4178,6 +4194,7 @@ let dragPengurusState = {
 
             sorted.splice(insertIdx, 0, movedItem);
             saveUrutanPengurus(kategori, sorted.map(x => String(x.id)));
+            simpanUrutanKeServer(kategori, sorted);
 
             renderPengurusList(kategori, dragPengurusState.isDirect);
             showToast("Urutan Diperbarui!", "fa-arrows-up-down", "text-emerald-600");
@@ -4218,6 +4235,7 @@ let dragPengurusState = {
                 ketTugas: ketTugas
             };
         }
+
         renderPengurusList = function(kategori, isDirect = false) {
             currentModalState = { type: 'pengurus_list' };
             dragPengurusState.kategori = kategori;
@@ -4286,7 +4304,6 @@ let dragPengurusState = {
             cards.forEach(card => {
                 const id = card.getAttribute('data-pengurus-id');
 
-                // Geser mouse di Komputer / Laptop
                 card.addEventListener('dragstart', (e) => {
                     dragPengurusState.draggingId = id;
                     card.classList.add('ring-2', 'ring-emerald-500', 'opacity-80', 'scale-[1.01]');
@@ -4319,7 +4336,6 @@ let dragPengurusState = {
                     dragPengurusState.draggingId = null;
                 });
 
-                // Tahan lama (long-press) lalu geser di HP / Layar Sentuh
                 card.addEventListener('touchstart', (e) => {
                     if (e.target.closest('button')) return;
                     const touch = e.touches[0];
@@ -4338,7 +4354,6 @@ let dragPengurusState = {
                 }, { passive: true });
             });
 
-            // Listener gerak & lepas di level container agar tetap terbaca meski jari keluar dari kotak awal
             container.addEventListener('touchmove', (e) => {
                 const touch = e.touches[0];
                 if (!dragPengurusState.draggingId) {
@@ -4444,7 +4459,6 @@ let dragPengurusState = {
             btn.innerHTML = 'Simpan / Publikasikan';
             btn.className = "w-full py-4 bg-emerald-600 text-white font-black uppercase rounded-2xl shadow-lg active:scale-95 transition mt-4";
         }
-
         let isHandlingBackNav = false;
         function pushMobileNavState(tag) {
             if (!isHandlingBackNav) {
