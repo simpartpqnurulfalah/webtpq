@@ -1005,8 +1005,8 @@
                             <option value="Cerai Mati">Cerai Mati</option>
                         </select>
                         <input type="text" id="in-pengurus-hp" class="input-box-light w-full p-3 text-sm font-bold" placeholder="Nomor HP / Kontak Aktif">
+                        <input type="text" id="in-pengurus-ket" class="input-box-light w-full p-3 text-sm font-bold" placeholder="Ketik keterangan manual (Contoh: Guru Penjas / Extra)">
                     </div>
-
                     <div id="form-kelas" class="space-y-4 pt-2 border-t border-gray-100 hidden">
                         <input type="text" id="in-kelas-nama" class="input-box-light w-full p-3 text-sm font-bold" placeholder="Contoh: IBDA' A">
                         <input type="text" id="in-kelas-wali" class="input-box-light w-full p-3 text-sm font-bold" placeholder="Contoh: Ustadzah Fatimah (Ruang 1)">
@@ -3968,58 +3968,62 @@ const _origChangeAdminForm = changeAdminForm;
             }
         };
 
-        const _origHandleAdminSubmit = handleAdminSubmit;
-handleAdminSubmit = async function(e) {
-    const kat = document.getElementById('admin-kategori').value;
-    if (kat !== 'pengurus') {
-        return _origHandleAdminSubmit(e);
-    }
-    e.preventDefault();
-    const btn = document.getElementById('btn-submit-admin');
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
+const _origHandleAdminSubmit = handleAdminSubmit;
+        handleAdminSubmit = async function(e) {
+            const kat = document.getElementById('admin-kategori').value;
+            if (kat !== 'pengurus') {
+                return _origHandleAdminSubmit(e);
+            }
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-admin');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
 
-    const rawHp = document.getElementById('in-pengurus-hp') ? document.getElementById('in-pengurus-hp').value : '';
-    const fotoBase64 = document.getElementById('in-pengurus-foto-base64') ? document.getElementById('in-pengurus-foto-base64').value : '';
-    const hpDenganFoto = fotoBase64 ? `${rawHp}|||FOTO:${fotoBase64}` : rawHp;
-    const editPengurusId = document.getElementById('edit-pengurus-id') ? document.getElementById('edit-pengurus-id').value : '';
+            const rawHp = document.getElementById('in-pengurus-hp') ? document.getElementById('in-pengurus-hp').value : '';
+            const fotoBase64 = document.getElementById('in-pengurus-foto-base64') ? document.getElementById('in-pengurus-foto-base64').value : '';
+            const hpDenganFoto = fotoBase64 ? `${rawHp}|||FOTO:${fotoBase64}` : rawHp;
+            const editPengurusId = document.getElementById('edit-pengurus-id') ? document.getElementById('edit-pengurus-id').value : '';
 
-    if (editPengurusId) {
-        try {
-            await fetch(`${WORKER_URL}/delete-data`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ tabel: 'pengurus_data', id: editPengurusId })
-            });
-        } catch (err) { console.error("Hapus data lama pengurus gagal", err); }
-    }
+            const rawKawin = document.getElementById('in-pengurus-kawin') ? document.getElementById('in-pengurus-kawin').value : '';
+            const ketTugas = document.getElementById('in-pengurus-ket') ? document.getElementById('in-pengurus-ket').value.trim() : '';
+            const kawinDenganKet = ketTugas ? `${rawKawin}|||KET:${ketTugas}` : rawKawin;
 
-    const payload = {
-        nama: document.getElementById('in-pengurus-nama').value,
-        kategori: document.getElementById('in-pengurus-kat').value,
-        alamat: hpDenganFoto,
-        nik: document.getElementById('in-pengurus-nik') ? document.getElementById('in-pengurus-nik').value : '',
-        ttl: document.getElementById('in-pengurus-ttl') ? document.getElementById('in-pengurus-ttl').value : '',
-        alamat_lengkap: document.getElementById('in-pengurus-alamat-lengkap') ? document.getElementById('in-pengurus-alamat-lengkap').value : '',
-        agama: document.getElementById('in-pengurus-agama') ? document.getElementById('in-pengurus-agama').value : '',
-        status_kawin: document.getElementById('in-pengurus-kawin') ? document.getElementById('in-pengurus-kawin').value : ''
-    };
+            if (editPengurusId) {
+                try {
+                    await fetch(`${WORKER_URL}/delete-data`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ tabel: 'pengurus_data', id: editPengurusId })
+                    });
+                } catch (err) { console.error("Hapus data lama pengurus gagal", err); }
+            }
 
-    try {
-        const res = await fetch(WORKER_URL + '/add-pengurus', { method: 'POST', body: JSON.stringify(payload) });
-        if (res.ok) {
-            showToast(editPengurusId ? "Perubahan Disimpan!" : "Data Berhasil Disimpan!");
-            batalEditPengurus();
-            await loadData();
-        } else {
-            showToast("Gagal memproses", "fa-xmark", "text-red-500");
-        }
-    } catch (err) {
-        showToast("Error Koneksi", "fa-wifi", "text-red-500");
-    } finally {
-        btn.innerHTML = 'Simpan / Publikasikan';
-        btn.className = "w-full py-4 bg-emerald-600 text-white font-black uppercase rounded-2xl shadow-lg active:scale-95 transition mt-4";
-    }
-};
+            const payload = {
+                nama: document.getElementById('in-pengurus-nama').value,
+                kategori: document.getElementById('in-pengurus-kat').value,
+                alamat: hpDenganFoto,
+                nik: document.getElementById('in-pengurus-nik') ? document.getElementById('in-pengurus-nik').value : '',
+                ttl: document.getElementById('in-pengurus-ttl') ? document.getElementById('in-pengurus-ttl').value : '',
+                alamat_lengkap: document.getElementById('in-pengurus-alamat-lengkap') ? document.getElementById('in-pengurus-alamat-lengkap').value : '',
+                agama: document.getElementById('in-pengurus-agama') ? document.getElementById('in-pengurus-agama').value : '',
+                status_kawin: kawinDenganKet
+            };
+
+            try {
+                const res = await fetch(WORKER_URL + '/add-pengurus', { method: 'POST', body: JSON.stringify(payload) });
+                if (res.ok) {
+                    showToast(editPengurusId ? "Perubahan Disimpan!" : "Data Berhasil Disimpan!");
+                    batalEditPengurus();
+                    await loadData();
+                } else {
+                    showToast("Gagal memproses", "fa-xmark", "text-red-500");
+                }
+            } catch (err) {
+                showToast("Error Koneksi", "fa-wifi", "text-red-500");
+            } finally {
+                btn.innerHTML = 'Simpan / Publikasikan';
+                btn.className = "w-full py-4 bg-emerald-600 text-white font-black uppercase rounded-2xl shadow-lg active:scale-95 transition mt-4";
+            }
+        };
         function prosesKompresFotoPengurus(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -4057,7 +4061,8 @@ handleAdminSubmit = async function(e) {
 
         renderPengurusList = function(kategori, isDirect = false) {
             currentModalState = { type: 'pengurus_list' };
-            setupModalUI(`${kategori}`, "Daftar Pengurus", !isDirect, false, false);
+            const judulTampil = kategori === "Ustadz/Pengajar" ? "PENGAJAR" : kategori;
+            setupModalUI(`${judulTampil}`, "Daftar Pengurus", !isDirect, false, false);
 
             const filtered = (masterData.pengurus || [])
                 .filter(p => p.kategori === kategori)
@@ -4084,6 +4089,17 @@ handleAdminSubmit = async function(e) {
                     fotoUrl = parts[1];
                 }
 
+                let rawKawin = p.status_kawin || '';
+                let kawinBersih = rawKawin;
+                let ketTugas = '';
+                if (rawKawin.includes('|||KET:')) {
+                    const kParts = rawKawin.split('|||KET:');
+                    kawinBersih = kParts[0];
+                    ketTugas = kParts[1];
+                }
+
+                const labelPeran = p.kategori === "Ustadz/Pengajar" ? "PENGAJAR" : p.kategori;
+
                 const avatarHTML = fotoUrl
                     ? `<img src="${fotoUrl}" alt="${p.nama}" class="w-20 h-20 rounded-2xl object-cover object-top border-2 border-emerald-500 shadow-md shrink-0">`
                     : `<div class="w-20 h-20 bg-emerald-600 rounded-2xl flex items-center justify-center text-white text-2xl shadow-md shrink-0"><i class="fa-solid fa-user-tie"></i></div>`;
@@ -4094,7 +4110,7 @@ handleAdminSubmit = async function(e) {
                     if (p.nik) detailArr.push(`<b>NIK:</b> ${p.nik}`);
                     if (p.ttl) detailArr.push(`<b>TTL:</b> ${p.ttl}`);
                     if (p.agama) detailArr.push(`<b>Agama:</b> ${p.agama}`);
-                    if (p.status_kawin) detailArr.push(`<b>Status Perkawinan:</b> ${p.status_kawin}`);
+                    if (kawinBersih) detailArr.push(`<b>Status Perkawinan:</b> ${kawinBersih}`);
                     if (alamatBersih) detailArr.push(`<b>Alamat:</b> ${alamatBersih}`);
                     if (kontakBersih) detailArr.push(`<b>Kontak:</b> ${kontakBersih}`);
 
@@ -4107,7 +4123,11 @@ handleAdminSubmit = async function(e) {
                     detailData = `<div class="text-xs font-bold text-gray-600 pl-2"><i class="fa-solid fa-location-dot text-gray-400 w-4"></i> *** (Mode Privasi)</div>`;
                 }
 
-                html += `<div class="bg-white p-5 rounded-2xl border border-gray-200 flex flex-col gap-3"><div class="flex items-center gap-4 border-b border-gray-100 pb-3">${avatarHTML}<div><p class="font-black text-base text-gray-800 leading-tight">${p.nama}</p><p class="text-[10px] text-emerald-600 font-bold uppercase tracking-widest mt-1">${p.kategori}</p></div></div>${detailData}${isAdminActive ? `<div class="grid grid-cols-2 gap-2 mt-1"><button onclick="editDataPengurus(${p.id})" class="text-[10px] font-black text-blue-600 bg-blue-50 py-2 rounded-xl uppercase hover:bg-blue-100"><i class="fa-solid fa-pen mr-1"></i> Edit / Foto</button><button onclick="hapusData('pengurus_data', ${p.id})" class="text-[10px] font-black text-red-500 bg-red-50 py-2 rounded-xl uppercase hover:bg-red-100">Hapus Data</button></div>` : ''}</div>`;
+                const ketHTML = ketTugas
+                    ? `<p class="text-[11px] font-bold text-gray-700 mt-1.5 leading-snug">${ketTugas}</p>`
+                    : '';
+
+                html += `<div class="bg-white p-5 rounded-2xl border border-gray-200 flex flex-col gap-3"><div class="flex items-center gap-4 border-b border-gray-100 pb-3">${avatarHTML}<div><p class="font-black text-base text-gray-800 leading-tight">${p.nama}</p><p class="text-[10px] text-emerald-600 font-bold uppercase tracking-widest mt-1">${labelPeran}</p>${ketHTML}</div></div>${detailData}${isAdminActive ? `<div class="grid grid-cols-2 gap-2 mt-1"><button onclick="editDataPengurus(${p.id})" class="text-[10px] font-black text-blue-600 bg-blue-50 py-2 rounded-xl uppercase hover:bg-blue-100"><i class="fa-solid fa-pen mr-1"></i> Edit / Foto</button><button onclick="hapusData('pengurus_data', ${p.id})" class="text-[10px] font-black text-red-500 bg-red-50 py-2 rounded-xl uppercase hover:bg-red-100">Hapus Data</button></div>` : ''}</div>`;
             });
             document.getElementById('modal-master-content').innerHTML = html + '</div>';
         };
@@ -4135,13 +4155,23 @@ handleAdminSubmit = async function(e) {
                 fotoUrl = parts[1];
             }
 
+            let rawKawin = p.status_kawin || '';
+            let kawinBersih = rawKawin;
+            let ketTugas = '';
+            if (rawKawin.includes('|||KET:')) {
+                const kParts = rawKawin.split('|||KET:');
+                kawinBersih = kParts[0];
+                ketTugas = kParts[1];
+            }
+
             document.getElementById('in-pengurus-nama').value = p.nama || '';
             document.getElementById('in-pengurus-kat').value = p.kategori || 'Ustadz/Pengajar';
             document.getElementById('in-pengurus-nik').value = p.nik || '';
             document.getElementById('in-pengurus-ttl').value = p.ttl || '';
             document.getElementById('in-pengurus-alamat-lengkap').value = alamatBersih;
             document.getElementById('in-pengurus-agama').value = p.agama || 'Islam';
-            document.getElementById('in-pengurus-kawin').value = p.status_kawin || '';
+            document.getElementById('in-pengurus-kawin').value = kawinBersih;
+            if (document.getElementById('in-pengurus-ket')) document.getElementById('in-pengurus-ket').value = ketTugas;
             document.getElementById('in-pengurus-hp').value = kontakBersih;
 
             if (fotoUrl) {
