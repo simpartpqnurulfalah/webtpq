@@ -3980,14 +3980,15 @@ const _origHandleAdminSubmit = handleAdminSubmit;
             const btn = document.getElementById('btn-submit-admin');
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
 
-            const rawHp = document.getElementById('in-pengurus-hp') ? document.getElementById('in-pengurus-hp').value : '';
+            const rawHp = document.getElementById('in-pengurus-hp') ? document.getElementById('in-pengurus-hp').value.trim() : '';
+            const ketTugas = document.getElementById('in-pengurus-ket') ? document.getElementById('in-pengurus-ket').value.trim() : '';
             const fotoBase64 = document.getElementById('in-pengurus-foto-base64') ? document.getElementById('in-pengurus-foto-base64').value : '';
-            const hpDenganFoto = fotoBase64 ? `${rawHp}|||FOTO:${fotoBase64}` : rawHp;
             const editPengurusId = document.getElementById('edit-pengurus-id') ? document.getElementById('edit-pengurus-id').value : '';
 
-            const rawKawin = document.getElementById('in-pengurus-kawin') ? document.getElementById('in-pengurus-kawin').value : '';
-            const ketTugas = document.getElementById('in-pengurus-ket') ? document.getElementById('in-pengurus-ket').value.trim() : '';
-            const kawinDenganKet = ketTugas ? `${rawKawin}|||KET:${ketTugas}` : rawKawin;
+            // Gabungkan HP + Keterangan + Foto ke kolom 'alamat' agar pasti disimpan Worker
+            let gabungKontak = rawHp;
+            if (ketTugas) gabungKontak += `|||KET:${ketTugas}`;
+            if (fotoBase64) gabungKontak += `|||FOTO:${fotoBase64}`;
 
             if (editPengurusId) {
                 try {
@@ -4002,12 +4003,12 @@ const _origHandleAdminSubmit = handleAdminSubmit;
             const payload = {
                 nama: document.getElementById('in-pengurus-nama').value,
                 kategori: document.getElementById('in-pengurus-kat').value,
-                alamat: hpDenganFoto,
+                alamat: gabungKontak,
                 nik: document.getElementById('in-pengurus-nik') ? document.getElementById('in-pengurus-nik').value : '',
                 ttl: document.getElementById('in-pengurus-ttl') ? document.getElementById('in-pengurus-ttl').value : '',
                 alamat_lengkap: document.getElementById('in-pengurus-alamat-lengkap') ? document.getElementById('in-pengurus-alamat-lengkap').value : '',
                 agama: document.getElementById('in-pengurus-agama') ? document.getElementById('in-pengurus-agama').value : '',
-                status_kawin: kawinDenganKet
+                status_kawin: document.getElementById('in-pengurus-kawin') ? document.getElementById('in-pengurus-kawin').value : ''
             };
 
             try {
@@ -4061,29 +4062,15 @@ const _origHandleAdminSubmit = handleAdminSubmit;
             document.getElementById('btn-hapus-foto-pengurus').classList.add('hidden');
         }
 
-        let dragPengurusState = {
+let dragPengurusState = {
             draggingId: null,
             kategori: null,
             isDirect: false,
             touchStartY: 0,
-            longPressTimer: null,
-            activeTouchEl: null
+            longPressTimer: null
         };
 
         function getSavedUrutanPengurus(kategori) {
-            const keyJudul = `|||URUTAN_${kategori}|||`;
-            const arrPengumuman = Array.isArray(masterData.pengumuman) ? masterData.pengumuman : [];
-            const records = arrPengumuman
-                .filter(p => p.judul === keyJudul)
-                .sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
-
-            if (records.length > 0 && records[0].isi) {
-                try {
-                    const parsed = JSON.parse(records[0].isi);
-                    if (Array.isArray(parsed)) return parsed.map(String);
-                } catch (e) {}
-            }
-
             try {
                 const raw = localStorage.getItem(`tpq_urutan_pengurus_${kategori}`);
                 const parsed = raw ? JSON.parse(raw) : [];
@@ -4097,36 +4084,6 @@ const _origHandleAdminSubmit = handleAdminSubmit;
             try {
                 localStorage.setItem(`tpq_urutan_pengurus_${kategori}`, JSON.stringify(orderedIds.map(String)));
             } catch (e) {}
-        }
-
-        async function simpanUrutanKeServer(kategori, orderedList) {
-            const keyJudul = `|||URUTAN_${kategori}|||`;
-            const orderedIds = orderedList.map(item => String(item.id));
-
-            try {
-                const lama = (masterData.pengumuman || []).filter(p => p.judul === keyJudul);
-                for (const item of lama) {
-                    await fetch(`${WORKER_URL}/delete-data`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ tabel: 'pengumuman', id: item.id })
-                    });
-                }
-
-                await fetch(`${WORKER_URL}/add-info`, {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        judul: keyJudul,
-                        isi: JSON.stringify(orderedIds),
-                        target: 'system_order',
-                        target_notif: ''
-                    })
-                });
-
-                await loadData();
-            } catch (e) {
-                console.error("Gagal sinkron urutan ke server:", e);
-            }
         }
 
         function terapkanUrutanPengurus(list, kategori) {
@@ -4162,12 +4119,46 @@ const _origHandleAdminSubmit = handleAdminSubmit;
             if (insertIdx > sorted.length) insertIdx = sorted.length;
 
             sorted.splice(insertIdx, 0, movedItem);
-            const newOrderIds = sorted.map(x => String(x.id));
-            saveUrutanPengurus(kategori, newOrderIds);
-            simpanUrutanKeServer(kategori, sorted);
+            saveUrutanPengurus(kategori, sorted.map(x => String(x.id)));
 
             renderPengurusList(kategori, dragPengurusState.isDirect);
-            showToast("Urutan Pengajar Diperbarui!", "fa-arrows-up-down", "text-emerald-600");
+            showToast("Urutan Diperbarui!", "fa-arrows-up-down", "text-emerald-600");
+        }
+
+        function pecahDataPengurus(p) {
+            let sisa = p.alamat || '';
+            let alamatBersih = p.alamat_lengkap || '';
+            let kawinBersih = p.status_kawin || '';
+            let fotoUrl = '';
+            let ketTugas = '';
+
+            if (sisa.includes('|||FOTO:')) {
+                const parts = sisa.split('|||FOTO:');
+                sisa = parts[0];
+                fotoUrl = parts[1];
+            } else if (alamatBersih.includes('|||FOTO:')) {
+                const parts = alamatBersih.split('|||FOTO:');
+                alamatBersih = parts[0];
+                fotoUrl = parts[1];
+            }
+
+            if (sisa.includes('|||KET:')) {
+                const kParts = sisa.split('|||KET:');
+                sisa = kParts[0];
+                ketTugas = kParts[1];
+            } else if (kawinBersih.includes('|||KET:')) {
+                const kParts = kawinBersih.split('|||KET:');
+                kawinBersih = kParts[0];
+                ketTugas = kParts[1];
+            }
+
+            return {
+                kontakBersih: sisa,
+                alamatBersih: alamatBersih,
+                kawinBersih: kawinBersih,
+                fotoUrl: fotoUrl,
+                ketTugas: ketTugas
+            };
         }
 
         renderPengurusList = function(kategori, isDirect = false) {
@@ -4188,41 +4179,14 @@ const _origHandleAdminSubmit = handleAdminSubmit;
                 return;
             }
 
-            let html = '';
-            if (isAdminActive) {
-                html += `<div class="mb-3 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-[10px] font-bold text-emerald-800 flex items-center justify-between"><span><i class="fa-solid fa-up-down-left-right mr-1.5 text-emerald-600"></i>Tahan lama kotak lalu geser ke atas, tengah, atau bawah</span><span class="text-[9px] uppercase text-emerald-600 font-black">Geser Aktif</span></div>`;
-            }
-
-            html += '<div id="pengurus-sortable-list" class="space-y-3 select-none">';
+            let html = '<div id="pengurus-sortable-list" class="space-y-3">';
             filtered.forEach(p => {
-                let kontakBersih = p.alamat || '';
-                let alamatBersih = p.alamat_lengkap || '';
-                let fotoUrl = '';
-
-                if (kontakBersih.includes('|||FOTO:')) {
-                    const parts = kontakBersih.split('|||FOTO:');
-                    kontakBersih = parts[0];
-                    fotoUrl = parts[1];
-                } else if (alamatBersih.includes('|||FOTO:')) {
-                    const parts = alamatBersih.split('|||FOTO:');
-                    alamatBersih = parts[0];
-                    fotoUrl = parts[1];
-                }
-
-                let rawKawin = p.status_kawin || '';
-                let kawinBersih = rawKawin;
-                let ketTugas = '';
-                if (rawKawin.includes('|||KET:')) {
-                    const kParts = rawKawin.split('|||KET:');
-                    kawinBersih = kParts[0];
-                    ketTugas = kParts[1];
-                }
-
+                const { kontakBersih, alamatBersih, kawinBersih, fotoUrl, ketTugas } = pecahDataPengurus(p);
                 const labelPeran = p.kategori === "Ustadz/Pengajar" ? "PENGAJAR" : p.kategori;
 
                 const avatarHTML = fotoUrl
                     ? `<img src="${fotoUrl}" alt="${p.nama}" class="w-20 h-20 rounded-2xl object-cover object-top border-2 border-emerald-500 shadow-md shrink-0 pointer-events-none">`
-                    : `<div class="w-20 h-20 bg-emerald-600 rounded-2xl flex items-center justify-center text-white text-2xl shadow-md shrink-0"><i class="fa-solid fa-user-tie"></i></div>`;
+                    : `<div class="w-20 h-20 bg-emerald-600 rounded-2xl flex items-center justify-center text-white text-2xl shadow-md shrink-0 pointer-events-none"><i class="fa-solid fa-user-tie"></i></div>`;
 
                 let detailData = '';
                 if (isAdminActive) {
@@ -4247,11 +4211,7 @@ const _origHandleAdminSubmit = handleAdminSubmit;
                     ? `<p class="text-[11px] font-bold text-gray-700 mt-1.5 leading-snug">${ketTugas}</p>`
                     : '';
 
-                const dragHandleHTML = isAdminActive
-                    ? `<span class="ml-auto w-8 h-8 rounded-xl bg-gray-100 text-gray-500 flex items-center justify-center text-xs shrink-0" title="Tahan lama lalu geser"><i class="fa-solid fa-grip-lines"></i></span>`
-                    : '';
-
-                html += `<div data-pengurus-id="${p.id}" draggable="${isAdminActive ? 'true' : 'false'}" class="pengurus-card bg-white p-5 rounded-2xl border border-gray-200 flex flex-col gap-3 transition duration-150"><div class="flex items-center gap-4 border-b border-gray-100 pb-3">${avatarHTML}<div class="flex-1 min-w-0"><p class="font-black text-base text-gray-800 leading-tight">${p.nama}</p><p class="text-[10px] text-emerald-600 font-bold uppercase tracking-widest mt-1">${labelPeran}</p>${ketHTML}</div>${dragHandleHTML}</div>${detailData}${isAdminActive ? `<div class="grid grid-cols-2 gap-2 mt-1"><button onclick="editDataPengurus(${p.id})" class="text-[10px] font-black text-blue-600 bg-blue-50 py-2 rounded-xl uppercase hover:bg-blue-100"><i class="fa-solid fa-pen mr-1"></i> Edit / Foto</button><button onclick="hapusData('pengurus_data', ${p.id})" class="text-[10px] font-black text-red-500 bg-red-50 py-2 rounded-xl uppercase hover:bg-red-100">Hapus Data</button></div>` : ''}</div>`;
+                html += `<div data-pengurus-id="${p.id}" draggable="${isAdminActive ? 'true' : 'false'}" style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" class="pengurus-card bg-white p-5 rounded-2xl border border-gray-200 flex flex-col gap-3 transition duration-150"><div class="flex items-center gap-4 border-b border-gray-100 pb-3">${avatarHTML}<div class="flex-1 min-w-0"><p class="font-black text-base text-gray-800 leading-tight">${p.nama}</p><p class="text-[10px] text-emerald-600 font-bold uppercase tracking-widest mt-1">${labelPeran}</p>${ketHTML}</div></div>${detailData}${isAdminActive ? `<div class="grid grid-cols-2 gap-2 mt-1"><button onclick="editDataPengurus(${p.id})" class="text-[10px] font-black text-blue-600 bg-blue-50 py-2 rounded-xl uppercase hover:bg-blue-100"><i class="fa-solid fa-pen mr-1"></i> Edit / Foto</button><button onclick="hapusData('pengurus_data', ${p.id})" class="text-[10px] font-black text-red-500 bg-red-50 py-2 rounded-xl uppercase hover:bg-red-100">Hapus Data</button></div>` : ''}</div>`;
             });
             document.getElementById('modal-master-content').innerHTML = html + '</div>';
 
@@ -4262,12 +4222,14 @@ const _origHandleAdminSubmit = handleAdminSubmit;
 
         function aktifkanGeserKartuPengurus() {
             const container = document.getElementById('pengurus-sortable-list');
+            const scrollParent = document.getElementById('modal-master-content');
             if (!container) return;
 
             const cards = container.querySelectorAll('.pengurus-card');
             cards.forEach(card => {
                 const id = card.getAttribute('data-pengurus-id');
 
+                // Geser mouse di Komputer / Laptop
                 card.addEventListener('dragstart', (e) => {
                     dragPengurusState.draggingId = id;
                     card.classList.add('ring-2', 'ring-emerald-500', 'opacity-80', 'scale-[1.01]');
@@ -4300,76 +4262,84 @@ const _origHandleAdminSubmit = handleAdminSubmit;
                     dragPengurusState.draggingId = null;
                 });
 
+                // Tahan lama (long-press) lalu geser di HP / Layar Sentuh
                 card.addEventListener('touchstart', (e) => {
                     if (e.target.closest('button')) return;
                     const touch = e.touches[0];
                     dragPengurusState.touchStartY = touch.clientY;
+                    clearTimeout(dragPengurusState.longPressTimer);
+
                     dragPengurusState.longPressTimer = setTimeout(() => {
                         dragPengurusState.draggingId = id;
-                        dragPengurusState.activeTouchEl = card;
-                        card.classList.add('ring-2', 'ring-emerald-500', 'shadow-xl', 'scale-[1.02]');
+                        if (scrollParent) scrollParent.style.overflowY = 'hidden';
+                        card.style.touchAction = 'none';
+                        card.classList.add('ring-2', 'ring-emerald-500', 'shadow-xl', 'scale-[1.02]', 'bg-emerald-50/40');
                         if (navigator.vibrate) {
-                            try { navigator.vibrate(30); } catch (err) {}
+                            try { navigator.vibrate(40); } catch (err) {}
                         }
-                    }, 350);
+                    }, 300);
                 }, { passive: true });
-
-                card.addEventListener('touchmove', (e) => {
-                    const touch = e.touches[0];
-                    if (!dragPengurusState.draggingId) {
-                        if (Math.abs(touch.clientY - dragPengurusState.touchStartY) > 10) {
-                            clearTimeout(dragPengurusState.longPressTimer);
-                        }
-                        return;
-                    }
-
-                    e.preventDefault();
-                    container.querySelectorAll('.pengurus-card').forEach(c => {
-                        c.classList.remove('border-t-4', 'border-t-emerald-500', 'border-b-4', 'border-b-emerald-500');
-                    });
-
-                    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.pengurus-card');
-                    if (targetEl && targetEl !== card) {
-                        const rect = targetEl.getBoundingClientRect();
-                        if (touch.clientY > rect.top + rect.height / 2) {
-                            targetEl.classList.add('border-b-4', 'border-b-emerald-500');
-                        } else {
-                            targetEl.classList.add('border-t-4', 'border-t-emerald-500');
-                        }
-                    }
-                }, { passive: false });
-
-                const finishTouchDrag = (e) => {
-                    clearTimeout(dragPengurusState.longPressTimer);
-                    if (!dragPengurusState.draggingId) return;
-
-                    const touch = (e.changedTouches && e.changedTouches[0]) || null;
-                    let targetEl = null;
-                    if (touch) {
-                        targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.pengurus-card');
-                    }
-
-                    const activeSourceId = dragPengurusState.draggingId;
-                    dragPengurusState.draggingId = null;
-                    dragPengurusState.activeTouchEl = null;
-
-                    container.querySelectorAll('.pengurus-card').forEach(c => {
-                        c.classList.remove('ring-2', 'ring-emerald-500', 'shadow-xl', 'scale-[1.02]', 'border-t-4', 'border-t-emerald-500', 'border-b-4', 'border-b-emerald-500');
-                    });
-
-                    if (targetEl) {
-                        const targetId = targetEl.getAttribute('data-pengurus-id');
-                        if (targetId && targetId !== activeSourceId) {
-                            const rect = targetEl.getBoundingClientRect();
-                            const placeAfter = touch ? (touch.clientY > rect.top + rect.height / 2) : false;
-                            pindahkanKartuPengurus(activeSourceId, targetId, placeAfter);
-                        }
-                    }
-                };
-
-                card.addEventListener('touchend', finishTouchDrag);
-                card.addEventListener('touchcancel', finishTouchDrag);
             });
+
+            // Listener gerak & lepas di level container agar tetap terbaca meski jari keluar dari kotak awal
+            container.addEventListener('touchmove', (e) => {
+                const touch = e.touches[0];
+                if (!dragPengurusState.draggingId) {
+                    if (Math.abs(touch.clientY - dragPengurusState.touchStartY) > 8) {
+                        clearTimeout(dragPengurusState.longPressTimer);
+                    }
+                    return;
+                }
+
+                e.preventDefault();
+                container.querySelectorAll('.pengurus-card').forEach(c => {
+                    c.classList.remove('border-t-4', 'border-t-emerald-500', 'border-b-4', 'border-b-emerald-500');
+                });
+
+                const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+                const targetEl = elUnder ? elUnder.closest('.pengurus-card') : null;
+                if (targetEl && targetEl.getAttribute('data-pengurus-id') !== dragPengurusState.draggingId) {
+                    const rect = targetEl.getBoundingClientRect();
+                    if (touch.clientY > rect.top + rect.height / 2) {
+                        targetEl.classList.add('border-b-4', 'border-b-emerald-500');
+                    } else {
+                        targetEl.classList.add('border-t-4', 'border-t-emerald-500');
+                    }
+                }
+            }, { passive: false });
+
+            const selesaikanTouchHP = (e) => {
+                clearTimeout(dragPengurusState.longPressTimer);
+                if (scrollParent) scrollParent.style.overflowY = 'auto';
+                if (!dragPengurusState.draggingId) return;
+
+                const touch = (e.changedTouches && e.changedTouches[0]) || null;
+                let targetEl = null;
+                if (touch) {
+                    const elUnder = document.elementFromPoint(touch.clientX, touch.clientY);
+                    targetEl = elUnder ? elUnder.closest('.pengurus-card') : null;
+                }
+
+                const activeSourceId = dragPengurusState.draggingId;
+                dragPengurusState.draggingId = null;
+
+                container.querySelectorAll('.pengurus-card').forEach(c => {
+                    c.style.touchAction = '';
+                    c.classList.remove('ring-2', 'ring-emerald-500', 'shadow-xl', 'scale-[1.02]', 'bg-emerald-50/40', 'border-t-4', 'border-t-emerald-500', 'border-b-4', 'border-b-emerald-500');
+                });
+
+                if (targetEl) {
+                    const targetId = targetEl.getAttribute('data-pengurus-id');
+                    if (targetId && targetId !== activeSourceId) {
+                        const rect = targetEl.getBoundingClientRect();
+                        const placeAfter = touch ? (touch.clientY > rect.top + rect.height / 2) : false;
+                        pindahkanKartuPengurus(activeSourceId, targetId, placeAfter);
+                    }
+                }
+            };
+
+            container.addEventListener('touchend', selesaikanTouchHP);
+            container.addEventListener('touchcancel', selesaikanTouchHP);
         }
 
         function editDataPengurus(id) {
@@ -4382,27 +4352,7 @@ const _origHandleAdminSubmit = handleAdminSubmit;
             document.getElementById('edit-pengurus-id').value = p.id;
             document.getElementById('edit-pengurus-indicator').classList.remove('hidden');
 
-            let kontakBersih = p.alamat || '';
-            let alamatBersih = p.alamat_lengkap || '';
-            let fotoUrl = '';
-            if (kontakBersih.includes('|||FOTO:')) {
-                const parts = kontakBersih.split('|||FOTO:');
-                kontakBersih = parts[0];
-                fotoUrl = parts[1];
-            } else if (alamatBersih.includes('|||FOTO:')) {
-                const parts = alamatBersih.split('|||FOTO:');
-                alamatBersih = parts[0];
-                fotoUrl = parts[1];
-            }
-
-            let rawKawin = p.status_kawin || '';
-            let kawinBersih = rawKawin;
-            let ketTugas = '';
-            if (rawKawin.includes('|||KET:')) {
-                const kParts = rawKawin.split('|||KET:');
-                kawinBersih = kParts[0];
-                ketTugas = kParts[1];
-            }
+            const { kontakBersih, alamatBersih, kawinBersih, fotoUrl, ketTugas } = pecahDataPengurus(p);
 
             document.getElementById('in-pengurus-nama').value = p.nama || '';
             document.getElementById('in-pengurus-kat').value = p.kategori || 'Ustadz/Pengajar';
