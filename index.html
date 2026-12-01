@@ -4070,11 +4070,26 @@ let dragPengurusState = {
             longPressTimer: null
         };
 
-        function getSavedUrutanPengurus(kategori) {
+       function getSavedUrutanPengurus(kategori) {
+            const list = Array.isArray(masterData.pengurus) ? masterData.pengurus : [];
+            const marker = `|||URUTAN_${kategori}:`;
+
+            for (const item of list) {
+                const raw = String(item.alamat || '');
+                if (raw.includes(marker)) {
+                    const part = raw.split(marker)[1] || '';
+                    const cleanPart = part.split('|||')[0];
+                    try {
+                        const parsed = JSON.parse(cleanPart);
+                        if (Array.isArray(parsed)) return parsed.map(String);
+                    } catch (e) {}
+                }
+            }
+
             try {
-                const raw = localStorage.getItem(`tpq_urutan_pengurus_${kategori}`);
-                const parsed = raw ? JSON.parse(raw) : [];
-                return Array.isArray(parsed) ? parsed.map(String) : [];
+                const rawLocal = localStorage.getItem(`tpq_urutan_pengurus_${kategori}`);
+                const parsedLocal = rawLocal ? JSON.parse(rawLocal) : [];
+                return Array.isArray(parsedLocal) ? parsedLocal.map(String) : [];
             } catch (e) {
                 return [];
             }
@@ -4086,20 +4101,63 @@ let dragPengurusState = {
             } catch (e) {}
         }
 
-        function terapkanUrutanPengurus(list, kategori) {
-            const savedIds = getSavedUrutanPengurus(kategori);
-            const hasManualOrder = savedIds.length > 0;
+        async function simpanUrutanKeServer(kategori, orderedList) {
+            const orderedIds = orderedList.map(item => String(item.id));
+            saveUrutanPengurus(kategori, orderedIds);
 
-            return [...list].sort((a, b) => {
-                if (hasManualOrder) {
-                    const idxA = savedIds.indexOf(String(a.id));
-                    const idxB = savedIds.indexOf(String(b.id));
-                    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-                    if (idxA !== -1) return -1;
-                    if (idxB !== -1) return 1;
+            const anchor = (masterData.pengurus || [])[0];
+            if (!anchor) return;
+
+            const { kontakBersih, alamatBersih, kawinBersih, fotoUrl, ketTugas } = pecahDataPengurus(anchor);
+
+            let existingOrders = {};
+            const rawAlamat = String(anchor.alamat || '');
+            const matches = rawAlamat.match(/\|\|\|URUTAN_[^|]+:\[[^\]]*\]/g) || [];
+            matches.forEach(m => {
+                const clean = m.replace(/^\|\|\|URUTAN_/, '');
+                const colonIdx = clean.indexOf(':');
+                if (colonIdx > -1) {
+                    const k = clean.slice(0, colonIdx);
+                    const v = clean.slice(colonIdx + 1);
+                    existingOrders[k] = v;
                 }
-                return (Number(a.id) || 0) - (Number(b.id) || 0);
             });
+            existingOrders[kategori] = JSON.stringify(orderedIds);
+
+            const orderSuffix = Object.entries(existingOrders)
+                .map(([k, v]) => `|||URUTAN_${k}:${v}`)
+                .join('');
+
+            let kontakGabung = kontakBersih;
+            if (ketTugas) kontakGabung += `|||KET:${ketTugas}`;
+            if (fotoUrl) kontakGabung += `|||FOTO:${fotoUrl}`;
+            kontakGabung += orderSuffix;
+
+            try {
+                await fetch(`${WORKER_URL}/delete-data`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tabel: 'pengurus_data', id: anchor.id })
+                });
+
+                await fetch(`${WORKER_URL}/add-pengurus`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        nama: anchor.nama,
+                        kategori: anchor.kategori,
+                        alamat: kontakGabung,
+                        nik: anchor.nik || '',
+                        ttl: anchor.ttl || '',
+                        alamat_lengkap: alamatBersih,
+                        agama: anchor.agama || 'Islam',
+                        status_kawin: kawinBersih
+                    })
+                });
+
+                await loadData();
+            } catch (e) {
+                console.error("Gagal simpan urutan ke Worker:", e);
+            }
         }
 
         function pindahkanKartuPengurus(sourceId, targetId, placeAfter = false) {
@@ -4126,7 +4184,7 @@ let dragPengurusState = {
         }
 
         function pecahDataPengurus(p) {
-            let sisa = p.alamat || '';
+            let sisa = String(p.alamat || '').replace(/\|\|\|URUTAN_[^|]+:\[[^\]]*\]/g, '');
             let alamatBersih = p.alamat_lengkap || '';
             let kawinBersih = p.status_kawin || '';
             let fotoUrl = '';
@@ -4160,7 +4218,6 @@ let dragPengurusState = {
                 ketTugas: ketTugas
             };
         }
-
         renderPengurusList = function(kategori, isDirect = false) {
             currentModalState = { type: 'pengurus_list' };
             dragPengurusState.kategori = kategori;
