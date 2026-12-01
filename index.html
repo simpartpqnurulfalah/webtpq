@@ -4059,29 +4059,9 @@ handleAdminSubmit = async function(e) {
             currentModalState = { type: 'pengurus_list' };
             setupModalUI(`${kategori}`, "Daftar Pengurus", !isDirect, false, false);
 
-            const urutanPrioritas = [
-                "ngabidin",
-                "lutfi hanif",
-                "heri kurniawan",
-                "widiawati",
-                "tri novi",
-                "tiyas"
-            ];
-
             const filtered = (masterData.pengurus || [])
                 .filter(p => p.kategori === kategori)
-                .sort((a, b) => {
-                    const namaA = (a.nama || "").toLowerCase().trim();
-                    const namaB = (b.nama || "").toLowerCase().trim();
-
-                    const idxA = urutanPrioritas.findIndex(item => namaA.includes(item));
-                    const idxB = urutanPrioritas.findIndex(item => namaB.includes(item));
-
-                    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-                    if (idxA !== -1) return -1;
-                    if (idxB !== -1) return 1;
-                    return namaA.localeCompare(namaB);
-                });
+                .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
 
             if (filtered.length === 0) {
                 document.getElementById('modal-master-content').innerHTML = '<div class="text-center py-10 text-gray-400 font-bold text-xs uppercase">Kosong.</div>';
