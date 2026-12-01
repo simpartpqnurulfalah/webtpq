@@ -2123,7 +2123,9 @@ async function kirimIzinWali(e) {
                 let pubInfo = null;
                 const arrPengumuman = Array.isArray(masterData.pengumuman) ? masterData.pengumuman : [];
                 if (arrPengumuman.length > 0) {
-                    const sorted = [...arrPengumuman].sort((a, b) => (b.id || 0) - (a.id || 0));
+                    const sorted = [...arrPengumuman]
+                        .filter(p => !(p.judul || "").startsWith("|||URUTAN_"))
+                        .sort((a, b) => (b.id || 0) - (a.id || 0));
                     pubInfo = sorted.find(p => p.target === 'wali_santri') || sorted[0];
                 }
                 const annEl = document.getElementById('announcement-text');
@@ -4059,21 +4061,139 @@ const _origHandleAdminSubmit = handleAdminSubmit;
             document.getElementById('btn-hapus-foto-pengurus').classList.add('hidden');
         }
 
+        let dragPengurusState = {
+            draggingId: null,
+            kategori: null,
+            isDirect: false,
+            touchStartY: 0,
+            longPressTimer: null,
+            activeTouchEl: null
+        };
+
+        function getSavedUrutanPengurus(kategori) {
+            const keyJudul = `|||URUTAN_${kategori}|||`;
+            const arrPengumuman = Array.isArray(masterData.pengumuman) ? masterData.pengumuman : [];
+            const records = arrPengumuman
+                .filter(p => p.judul === keyJudul)
+                .sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+
+            if (records.length > 0 && records[0].isi) {
+                try {
+                    const parsed = JSON.parse(records[0].isi);
+                    if (Array.isArray(parsed)) return parsed.map(String);
+                } catch (e) {}
+            }
+
+            try {
+                const raw = localStorage.getItem(`tpq_urutan_pengurus_${kategori}`);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed.map(String) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveUrutanPengurus(kategori, orderedIds) {
+            try {
+                localStorage.setItem(`tpq_urutan_pengurus_${kategori}`, JSON.stringify(orderedIds.map(String)));
+            } catch (e) {}
+        }
+
+        async function simpanUrutanKeServer(kategori, orderedList) {
+            const keyJudul = `|||URUTAN_${kategori}|||`;
+            const orderedIds = orderedList.map(item => String(item.id));
+
+            try {
+                const lama = (masterData.pengumuman || []).filter(p => p.judul === keyJudul);
+                for (const item of lama) {
+                    await fetch(`${WORKER_URL}/delete-data`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ tabel: 'pengumuman', id: item.id })
+                    });
+                }
+
+                await fetch(`${WORKER_URL}/add-info`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        judul: keyJudul,
+                        isi: JSON.stringify(orderedIds),
+                        target: 'system_order',
+                        target_notif: ''
+                    })
+                });
+
+                await loadData();
+            } catch (e) {
+                console.error("Gagal sinkron urutan ke server:", e);
+            }
+        }
+
+        function terapkanUrutanPengurus(list, kategori) {
+            const savedIds = getSavedUrutanPengurus(kategori);
+            const hasManualOrder = savedIds.length > 0;
+
+            return [...list].sort((a, b) => {
+                if (hasManualOrder) {
+                    const idxA = savedIds.indexOf(String(a.id));
+                    const idxB = savedIds.indexOf(String(b.id));
+                    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                    if (idxA !== -1) return -1;
+                    if (idxB !== -1) return 1;
+                }
+                return (Number(a.id) || 0) - (Number(b.id) || 0);
+            });
+        }
+
+        function pindahkanKartuPengurus(sourceId, targetId, placeAfter = false) {
+            if (!sourceId || !targetId || String(sourceId) === String(targetId)) return;
+            const kategori = dragPengurusState.kategori;
+            const rawFiltered = (masterData.pengurus || []).filter(p => p.kategori === kategori);
+            const sorted = terapkanUrutanPengurus(rawFiltered, kategori);
+
+            const fromIdx = sorted.findIndex(x => String(x.id) === String(sourceId));
+            const targetIdx = sorted.findIndex(x => String(x.id) === String(targetId));
+            if (fromIdx === -1 || targetIdx === -1) return;
+
+            const [movedItem] = sorted.splice(fromIdx, 1);
+            let insertIdx = sorted.findIndex(x => String(x.id) === String(targetId));
+            if (placeAfter) insertIdx += 1;
+            if (insertIdx < 0) insertIdx = 0;
+            if (insertIdx > sorted.length) insertIdx = sorted.length;
+
+            sorted.splice(insertIdx, 0, movedItem);
+            const newOrderIds = sorted.map(x => String(x.id));
+            saveUrutanPengurus(kategori, newOrderIds);
+            simpanUrutanKeServer(kategori, sorted);
+
+            renderPengurusList(kategori, dragPengurusState.isDirect);
+            showToast("Urutan Pengajar Diperbarui!", "fa-arrows-up-down", "text-emerald-600");
+        }
+
         renderPengurusList = function(kategori, isDirect = false) {
             currentModalState = { type: 'pengurus_list' };
+            dragPengurusState.kategori = kategori;
+            dragPengurusState.isDirect = isDirect;
+
             const judulTampil = kategori === "Ustadz/Pengajar" ? "PENGAJAR" : kategori;
             setupModalUI(`${judulTampil}`, "Daftar Pengurus", !isDirect, false, false);
 
-            const filtered = (masterData.pengurus || [])
-                .filter(p => p.kategori === kategori)
-                .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+            const filtered = terapkanUrutanPengurus(
+                (masterData.pengurus || []).filter(p => p.kategori === kategori),
+                kategori
+            );
 
             if (filtered.length === 0) {
                 document.getElementById('modal-master-content').innerHTML = '<div class="text-center py-10 text-gray-400 font-bold text-xs uppercase">Kosong.</div>';
                 return;
             }
 
-            let html = '<div class="space-y-3">';
+            let html = '';
+            if (isAdminActive) {
+                html += `<div class="mb-3 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-[10px] font-bold text-emerald-800 flex items-center justify-between"><span><i class="fa-solid fa-up-down-left-right mr-1.5 text-emerald-600"></i>Tahan lama kotak lalu geser ke atas, tengah, atau bawah</span><span class="text-[9px] uppercase text-emerald-600 font-black">Geser Aktif</span></div>`;
+            }
+
+            html += '<div id="pengurus-sortable-list" class="space-y-3 select-none">';
             filtered.forEach(p => {
                 let kontakBersih = p.alamat || '';
                 let alamatBersih = p.alamat_lengkap || '';
@@ -4101,7 +4221,7 @@ const _origHandleAdminSubmit = handleAdminSubmit;
                 const labelPeran = p.kategori === "Ustadz/Pengajar" ? "PENGAJAR" : p.kategori;
 
                 const avatarHTML = fotoUrl
-                    ? `<img src="${fotoUrl}" alt="${p.nama}" class="w-20 h-20 rounded-2xl object-cover object-top border-2 border-emerald-500 shadow-md shrink-0">`
+                    ? `<img src="${fotoUrl}" alt="${p.nama}" class="w-20 h-20 rounded-2xl object-cover object-top border-2 border-emerald-500 shadow-md shrink-0 pointer-events-none">`
                     : `<div class="w-20 h-20 bg-emerald-600 rounded-2xl flex items-center justify-center text-white text-2xl shadow-md shrink-0"><i class="fa-solid fa-user-tie"></i></div>`;
 
                 let detailData = '';
@@ -4127,10 +4247,130 @@ const _origHandleAdminSubmit = handleAdminSubmit;
                     ? `<p class="text-[11px] font-bold text-gray-700 mt-1.5 leading-snug">${ketTugas}</p>`
                     : '';
 
-                html += `<div class="bg-white p-5 rounded-2xl border border-gray-200 flex flex-col gap-3"><div class="flex items-center gap-4 border-b border-gray-100 pb-3">${avatarHTML}<div><p class="font-black text-base text-gray-800 leading-tight">${p.nama}</p><p class="text-[10px] text-emerald-600 font-bold uppercase tracking-widest mt-1">${labelPeran}</p>${ketHTML}</div></div>${detailData}${isAdminActive ? `<div class="grid grid-cols-2 gap-2 mt-1"><button onclick="editDataPengurus(${p.id})" class="text-[10px] font-black text-blue-600 bg-blue-50 py-2 rounded-xl uppercase hover:bg-blue-100"><i class="fa-solid fa-pen mr-1"></i> Edit / Foto</button><button onclick="hapusData('pengurus_data', ${p.id})" class="text-[10px] font-black text-red-500 bg-red-50 py-2 rounded-xl uppercase hover:bg-red-100">Hapus Data</button></div>` : ''}</div>`;
+                const dragHandleHTML = isAdminActive
+                    ? `<span class="ml-auto w-8 h-8 rounded-xl bg-gray-100 text-gray-500 flex items-center justify-center text-xs shrink-0" title="Tahan lama lalu geser"><i class="fa-solid fa-grip-lines"></i></span>`
+                    : '';
+
+                html += `<div data-pengurus-id="${p.id}" draggable="${isAdminActive ? 'true' : 'false'}" class="pengurus-card bg-white p-5 rounded-2xl border border-gray-200 flex flex-col gap-3 transition duration-150"><div class="flex items-center gap-4 border-b border-gray-100 pb-3">${avatarHTML}<div class="flex-1 min-w-0"><p class="font-black text-base text-gray-800 leading-tight">${p.nama}</p><p class="text-[10px] text-emerald-600 font-bold uppercase tracking-widest mt-1">${labelPeran}</p>${ketHTML}</div>${dragHandleHTML}</div>${detailData}${isAdminActive ? `<div class="grid grid-cols-2 gap-2 mt-1"><button onclick="editDataPengurus(${p.id})" class="text-[10px] font-black text-blue-600 bg-blue-50 py-2 rounded-xl uppercase hover:bg-blue-100"><i class="fa-solid fa-pen mr-1"></i> Edit / Foto</button><button onclick="hapusData('pengurus_data', ${p.id})" class="text-[10px] font-black text-red-500 bg-red-50 py-2 rounded-xl uppercase hover:bg-red-100">Hapus Data</button></div>` : ''}</div>`;
             });
             document.getElementById('modal-master-content').innerHTML = html + '</div>';
+
+            if (isAdminActive) {
+                aktifkanGeserKartuPengurus();
+            }
         };
+
+        function aktifkanGeserKartuPengurus() {
+            const container = document.getElementById('pengurus-sortable-list');
+            if (!container) return;
+
+            const cards = container.querySelectorAll('.pengurus-card');
+            cards.forEach(card => {
+                const id = card.getAttribute('data-pengurus-id');
+
+                card.addEventListener('dragstart', (e) => {
+                    dragPengurusState.draggingId = id;
+                    card.classList.add('ring-2', 'ring-emerald-500', 'opacity-80', 'scale-[1.01]');
+                    try { e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
+                });
+
+                card.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    if (!dragPengurusState.draggingId || dragPengurusState.draggingId === id) return;
+                    card.classList.add('border-t-4', 'border-t-emerald-500');
+                });
+
+                card.addEventListener('dragleave', () => {
+                    card.classList.remove('border-t-4', 'border-t-emerald-500');
+                });
+
+                card.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    card.classList.remove('border-t-4', 'border-t-emerald-500');
+                    const rect = card.getBoundingClientRect();
+                    const placeAfter = e.clientY > rect.top + rect.height / 2;
+                    pindahkanKartuPengurus(dragPengurusState.draggingId, id, placeAfter);
+                    dragPengurusState.draggingId = null;
+                });
+
+                card.addEventListener('dragend', () => {
+                    container.querySelectorAll('.pengurus-card').forEach(c => {
+                        c.classList.remove('ring-2', 'ring-emerald-500', 'opacity-80', 'scale-[1.01]', 'border-t-4', 'border-t-emerald-500');
+                    });
+                    dragPengurusState.draggingId = null;
+                });
+
+                card.addEventListener('touchstart', (e) => {
+                    if (e.target.closest('button')) return;
+                    const touch = e.touches[0];
+                    dragPengurusState.touchStartY = touch.clientY;
+                    dragPengurusState.longPressTimer = setTimeout(() => {
+                        dragPengurusState.draggingId = id;
+                        dragPengurusState.activeTouchEl = card;
+                        card.classList.add('ring-2', 'ring-emerald-500', 'shadow-xl', 'scale-[1.02]');
+                        if (navigator.vibrate) {
+                            try { navigator.vibrate(30); } catch (err) {}
+                        }
+                    }, 350);
+                }, { passive: true });
+
+                card.addEventListener('touchmove', (e) => {
+                    const touch = e.touches[0];
+                    if (!dragPengurusState.draggingId) {
+                        if (Math.abs(touch.clientY - dragPengurusState.touchStartY) > 10) {
+                            clearTimeout(dragPengurusState.longPressTimer);
+                        }
+                        return;
+                    }
+
+                    e.preventDefault();
+                    container.querySelectorAll('.pengurus-card').forEach(c => {
+                        c.classList.remove('border-t-4', 'border-t-emerald-500', 'border-b-4', 'border-b-emerald-500');
+                    });
+
+                    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.pengurus-card');
+                    if (targetEl && targetEl !== card) {
+                        const rect = targetEl.getBoundingClientRect();
+                        if (touch.clientY > rect.top + rect.height / 2) {
+                            targetEl.classList.add('border-b-4', 'border-b-emerald-500');
+                        } else {
+                            targetEl.classList.add('border-t-4', 'border-t-emerald-500');
+                        }
+                    }
+                }, { passive: false });
+
+                const finishTouchDrag = (e) => {
+                    clearTimeout(dragPengurusState.longPressTimer);
+                    if (!dragPengurusState.draggingId) return;
+
+                    const touch = (e.changedTouches && e.changedTouches[0]) || null;
+                    let targetEl = null;
+                    if (touch) {
+                        targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.pengurus-card');
+                    }
+
+                    const activeSourceId = dragPengurusState.draggingId;
+                    dragPengurusState.draggingId = null;
+                    dragPengurusState.activeTouchEl = null;
+
+                    container.querySelectorAll('.pengurus-card').forEach(c => {
+                        c.classList.remove('ring-2', 'ring-emerald-500', 'shadow-xl', 'scale-[1.02]', 'border-t-4', 'border-t-emerald-500', 'border-b-4', 'border-b-emerald-500');
+                    });
+
+                    if (targetEl) {
+                        const targetId = targetEl.getAttribute('data-pengurus-id');
+                        if (targetId && targetId !== activeSourceId) {
+                            const rect = targetEl.getBoundingClientRect();
+                            const placeAfter = touch ? (touch.clientY > rect.top + rect.height / 2) : false;
+                            pindahkanKartuPengurus(activeSourceId, targetId, placeAfter);
+                        }
+                    }
+                };
+
+                card.addEventListener('touchend', finishTouchDrag);
+                card.addEventListener('touchcancel', finishTouchDrag);
+            });
+        }
 
         function editDataPengurus(id) {
             const p = (masterData.pengurus || []).find(x => x.id === id);
