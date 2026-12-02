@@ -11,14 +11,23 @@
     <!-- TANGKAP EVENT INSTALL PWA SEJAK AWAL HALAMAN DIMUAT -->
     <script>
       window.deferredPrompt = null;
+      window.pwaInstalled = false;
+
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+          window.pwaInstalled = true;
+      }
+
       window.addEventListener('beforeinstallprompt', function(e) {
           e.preventDefault();
           window.deferredPrompt = e;
           const btn = document.getElementById('menu-install-app');
           if (btn) btn.classList.remove('hidden');
+          if (typeof refreshPwaModalState === 'function') refreshPwaModalState();
       });
+
       window.addEventListener('appinstalled', function() {
           window.deferredPrompt = null;
+          window.pwaInstalled = true;
           const popup = document.getElementById('pwa-install-popup');
           if (popup) popup.classList.add('hidden');
           if (typeof showToast === 'function') {
@@ -402,9 +411,9 @@
                 <i class="fa-solid fa-download animate-bounce"></i>
             </div>
             <h3 class="text-xl font-black text-gray-800 mb-1 uppercase italic">Pasang Aplikasi</h3>
-            <p class="text-[11px] font-bold text-gray-500 mb-6 leading-relaxed">Agar lebih mudah mengecek nilai dan SPP, pasang aplikasi Madrasah Diniyah Takmiliyah Nurul Falah di layar utama HP Anda sekarang.</p>
+            <p id="pwa-popup-message" class="text-[11px] font-bold text-gray-500 mb-6 leading-relaxed">Agar lebih mudah mengecek nilai dan SPP, pasang aplikasi Madrasah Diniyah Takmiliyah Nurul Falah di layar utama HP Anda sekarang.</p>
             <div class="flex flex-col gap-3">
-                <button onclick="executePwaInstall()" class="w-full py-4 bg-emerald-600 text-white font-black uppercase rounded-2xl shadow-xl active:scale-95 transition">
+                <button id="btn-pwa-install-confirm" onclick="executePwaInstall()" class="w-full py-4 bg-emerald-600 text-white font-black uppercase rounded-2xl shadow-xl active:scale-95 transition">
                     Ya, Pasang Sekarang
                 </button>
                 <button onclick="document.getElementById('pwa-install-popup').classList.add('hidden')" class="w-full py-3 bg-gray-50 text-gray-400 font-bold uppercase rounded-2xl active:scale-95 transition text-[10px] hover:bg-gray-100">
@@ -1437,25 +1446,67 @@
         });
 
         // =========================================================================
-        // FUNGSI INSTALL PWA (PERSIS SEPERTI HTML LAMA)
+        // FUNGSI INSTALL PWA (SUPPORT SEMUA PERANGKAT & BROWSER)
         // =========================================================================
+        function refreshPwaModalState() {
+            const msgEl = document.getElementById('pwa-popup-message');
+            const btnEl = document.getElementById('btn-pwa-install-confirm');
+            if (!msgEl || !btnEl) return;
+
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            if (window.pwaInstalled) {
+                msgEl.textContent = "Aplikasi Madrasah Diniyah Takmiliyah Nurul Falah sudah terpasang di perangkat Anda.";
+                btnEl.textContent = "Sudah Terpasang";
+            } else if (window.deferredPrompt) {
+                msgEl.textContent = "Agar lebih mudah mengecek nilai dan SPP, pasang aplikasi Madrasah Diniyah Takmiliyah Nurul Falah di layar utama HP Anda sekarang.";
+                btnEl.textContent = "Ya, Pasang Sekarang";
+            } else if (isIOS) {
+                msgEl.textContent = "Di iPhone/iPad: tekan tombol Bagikan (kotak dengan panah ke atas) di Safari, lalu pilih 'Tambah ke Layar Utama'.";
+                btnEl.textContent = "Oke, Saya Mengerti";
+            } else {
+                msgEl.textContent = "Jika dialog pasang tidak muncul otomatis, buka menu browser (⋮) lalu pilih 'Install aplikasi' atau 'Tambahkan ke layar utama'.";
+                btnEl.textContent = "Ya, Pasang Sekarang";
+            }
+        }
+
         function triggerPwaPromptUI() {
+            refreshPwaModalState();
             const popup = document.getElementById('pwa-install-popup');
-            if (!popup) return;
-            popup.classList.remove('hidden');
+            if (popup) popup.classList.remove('hidden');
         }
 
         async function executePwaInstall() {
-            const promptEvent = window.deferredPrompt;
-            if (!promptEvent) {
+            let promptEvent = window.deferredPrompt;
+
+            if (!promptEvent && !window.pwaInstalled) {
+                promptEvent = await new Promise((resolve) => {
+                    const timer = setTimeout(() => resolve(window.deferredPrompt || null), 1200);
+                    window.addEventListener('beforeinstallprompt', (e) => {
+                        e.preventDefault();
+                        window.deferredPrompt = e;
+                        clearTimeout(timer);
+                        resolve(e);
+                    }, { once: true });
+                });
+            }
+
+            if (promptEvent) {
+                try {
+                    promptEvent.prompt();
+                    await promptEvent.userChoice;
+                } catch (err) {}
+                window.deferredPrompt = null;
                 document.getElementById('pwa-install-popup')?.classList.add('hidden');
-                showToast("Gunakan menu browser → Install Aplikasi", "fa-info-circle", "text-emerald-600");
                 return;
             }
-            promptEvent.prompt();
-            await promptEvent.userChoice;
-            window.deferredPrompt = null;
+
             document.getElementById('pwa-install-popup')?.classList.add('hidden');
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            showToast(
+                isIOS ? "Tap Bagikan → Tambah ke Layar Utama" : "Tap menu browser (⋮) → Install Aplikasi",
+                "fa-info-circle",
+                "text-emerald-600"
+            );
         }
 
         async function installPWA() {
