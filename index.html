@@ -22,7 +22,7 @@
           window.deferredPrompt = e;
           const btn = document.getElementById('menu-install-app');
           if (btn) btn.classList.remove('hidden');
-          if (typeof refreshPwaModalState === 'function') refreshPwaModalState();
+          if (typeof setPwaButtonReady === 'function') setPwaButtonReady();
       });
 
       window.addEventListener('appinstalled', function() {
@@ -36,11 +36,15 @@
       });
     </script>
 
-    <!-- DAFTARKAN SERVICE WORKER PWA -->
+    <!-- DAFTARKAN SERVICE WORKER PWA (TANPA BENTROK DENGAN ONESIGNAL) -->
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
+          navigator.serviceWorker.getRegistration('./').then((reg) => {
+            if (!reg) {
+              navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+            }
+          }).catch(() => {});
         });
       }
     </script>
@@ -458,13 +462,11 @@
 
     <!-- CUSTOM LOADING / SPLASH SCREEN (LOGO BULAT BESAR + JUDUL DI TENGAH) -->
     <div id="app-splash-screen" aria-label="Memuat Aplikasi MADIN Nurul Falah">
-        <!-- Ornamen Siluet Masjid Halus di Latar -->
         <svg class="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-[520px] max-w-full h-44 opacity-10 text-emerald-100" viewBox="0 0 360 160" fill="currentColor" aria-hidden="true">
             <path d="M22 160V72l8-16 8 16v88H22zm28 0V95c0-18 14-32 32-32s32 14 32 32v65H50zm112 0V82c0-26 20-46 46-46s46 20 46 46v78h-92zm46-138l6 10h-12l6-10zm64 138V95c0-18 14-32 32-32s32 14 32 32v65h-64zm70 0V64l8-16 8 16v96h-16z"/>
         </svg>
 
         <div class="relative z-10 flex flex-col items-center text-center max-w-xs sm:max-w-sm">
-            <!-- Wadah Logo Bulat Besar -->
             <div class="relative flex items-center justify-center mb-6">
                 <span class="splash-pulse-ring absolute w-40 h-40 sm:w-48 sm:h-48 rounded-full border-2 border-amber-300/70 bg-amber-300/10"></span>
                 <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-white p-3.5 border-[5px] border-amber-400 shadow-[0_18px_45px_rgba(0,0,0,0.3)] flex items-center justify-center relative z-10 overflow-hidden">
@@ -472,7 +474,6 @@
                 </div>
             </div>
 
-            <!-- Tulisan MADIN Nurul Falah Tepat di Bawah Logo -->
             <span class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-[0.24em] text-amber-300 bg-black/20 px-3.5 py-1 rounded-full border border-white/15 mb-2">
                 Portal Akademik Digital
             </span>
@@ -483,7 +484,6 @@
                 Madrasah Diniyah Takmiliyah • Banjarnegara
             </p>
 
-            <!-- Bilah Progress Loading -->
             <div class="w-48 sm:w-56 h-1.5 bg-white/20 rounded-full overflow-hidden mt-7 shadow-inner">
                 <div class="splash-progress-bar"></div>
             </div>
@@ -1551,7 +1551,7 @@
         });
 
         // =========================================================================
-        // FUNGSI INSTALL PWA DENGAN HITUNG MUNDUR 10 DETIK
+        // FUNGSI INSTALL PWA DENGAN DETEKSI SENTUHAN & HITUNG MUNDUR OTOMATIS
         // =========================================================================
         window.pwaCountdownTimer = null;
 
@@ -1576,14 +1576,8 @@
                 msgEl.textContent = "Di iPhone/iPad: tekan tombol Bagikan (kotak dengan panah ke atas) di Safari, lalu pilih 'Tambah ke Layar Utama'.";
                 btnEl.textContent = "Oke, Saya Mengerti";
             } else {
-                msgEl.textContent = "Siap dipasang. Jika dialog otomatis tidak muncul, buka menu browser (⋮) lalu pilih 'Install aplikasi'.";
+                msgEl.textContent = "Agar lebih mudah mengecek nilai dan SPP, pasang aplikasi Madrasah Diniyah Takmiliyah Nurul Falah di layar utama HP Anda sekarang.";
                 btnEl.textContent = "Ya, Pasang Sekarang";
-            }
-        }
-
-        function refreshPwaModalState() {
-            if (window.deferredPrompt || window.pwaInstalled) {
-                setPwaButtonReady();
             }
         }
 
@@ -1601,7 +1595,7 @@
                 return;
             }
 
-            let sisa = 10;
+            let sisa = 5;
             btnEl.disabled = true;
             btnEl.classList.remove('bg-emerald-600');
             btnEl.classList.add('opacity-60', 'cursor-not-allowed', 'bg-gray-400');
@@ -1624,7 +1618,26 @@
         }
 
         async function executePwaInstall() {
-            const promptEvent = window.deferredPrompt;
+            const btnEl = document.getElementById('btn-pwa-install-confirm');
+            const msgEl = document.getElementById('pwa-popup-message');
+            let promptEvent = window.deferredPrompt;
+
+            // Karena tombol ini baru saja disentuh user, beri kesempatan 2.5 detik jika browser baru mengirim beforeinstallprompt
+            if (!promptEvent && !window.pwaInstalled) {
+                if (btnEl) {
+                    btnEl.disabled = true;
+                    btnEl.textContent = "Memasang Aplikasi...";
+                }
+                promptEvent = await new Promise((resolve) => {
+                    const timer = setTimeout(() => resolve(window.deferredPrompt || null), 2500);
+                    window.addEventListener('beforeinstallprompt', (e) => {
+                        e.preventDefault();
+                        window.deferredPrompt = e;
+                        clearTimeout(timer);
+                        resolve(e);
+                    }, { once: true });
+                });
+            }
 
             if (promptEvent) {
                 try {
@@ -1636,13 +1649,20 @@
                 return;
             }
 
-            document.getElementById('pwa-install-popup')?.classList.add('hidden');
+            // Fallback rapi jika browser memang tidak menyediakan dialog otomatis (iOS Safari / In-App Browser)
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.textContent = "Oke, Saya Mengerti";
+                btnEl.onclick = function() {
+                    document.getElementById('pwa-install-popup')?.classList.add('hidden');
+                };
+            }
             const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-            showToast(
-                isIOS ? "Tap Bagikan → Tambah ke Layar Utama" : "Tap menu browser (⋮) → Install Aplikasi",
-                "fa-info-circle",
-                "text-emerald-600"
-            );
+            if (msgEl) {
+                msgEl.textContent = isIOS
+                    ? "Di iPhone/iPad: ketuk ikon Bagikan (kotak dengan panah ke atas) di bagian bawah Safari, lalu pilih 'Tambah ke Layar Utama'."
+                    : "Browser ini memerlukan pemasangan lewat menu: ketuk ikon titik tiga (⋮) di pojok kanan browser, lalu pilih 'Install aplikasi' atau 'Tambahkan ke layar utama'.";
+            }
         }
 
         async function installPWA() {
