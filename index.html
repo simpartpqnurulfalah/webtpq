@@ -395,7 +395,7 @@
 
     <div id="toast-container"></div>
 
-    <!-- POPUP INSTALL PWA (PERSIS SEPERTI VERSI LAMA YANG LANGSUNG INSTALL) -->
+    <!-- POPUP INSTALL PWA -->
     <div id="pwa-install-popup" class="fixed inset-0 bg-black/80 z-[9999] hidden flex items-center justify-center p-6 animate-fadeIn transition-opacity">
         <div class="bg-white rounded-[30px] p-8 max-w-sm w-full text-center shadow-2xl transform transition-all">
             <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-inner border-4 border-white outline outline-4 outline-emerald-50">
@@ -1415,34 +1415,24 @@
         }
 
         document.addEventListener('copy', function(e) {
-            if (!isEditableElement(e.target)) {
-                e.preventDefault();
-            }
+            if (!isEditableElement(e.target)) e.preventDefault();
         });
 
         document.addEventListener('cut', function(e) {
-            if (!isEditableElement(e.target)) {
-                e.preventDefault();
-            }
+            if (!isEditableElement(e.target)) e.preventDefault();
         });
 
         document.addEventListener('selectstart', function(e) {
-            if (!isEditableElement(e.target)) {
-                e.preventDefault();
-            }
+            if (!isEditableElement(e.target)) e.preventDefault();
         });
 
         document.addEventListener('contextmenu', function(e) {
-            if (!isEditableElement(e.target)) {
-                e.preventDefault();
-            }
+            if (!isEditableElement(e.target)) e.preventDefault();
         });
 
         document.addEventListener('keydown', function(e) {
             if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'u', 's', 'a'].includes(e.key.toLowerCase())) {
-                if (!isEditableElement(document.activeElement)) {
-                    e.preventDefault();
-                }
+                if (!isEditableElement(document.activeElement)) e.preventDefault();
             }
         });
 
@@ -2131,6 +2121,12 @@
             const elHadits = document.getElementById('teks-hadits-harian');
             if (elHadits) { elHadits.style.transition = "opacity 0.35s ease-in-out"; indeksMutiaraSaatIni = Math.floor(Math.random() * daftarMutiara.length); elHadits.innerText = daftarMutiara[indeksMutiaraSaatIni]; }
             setInterval(gantiMutiaraOtomatis, 6000);
+
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('install') === '1' || window.location.hash === '#install') {
+                setTimeout(() => { triggerPwaPromptUI(); }, 250);
+            }
+
             if (window.location.hash === '#daftar') setTimeout(() => showPhase('phase-pendaftaran'), 100);
             else if (window.location.hash === '#izin') setTimeout(() => showPhase('phase-izin'), 100);
             else checkLoginState();
