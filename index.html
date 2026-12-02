@@ -97,6 +97,53 @@
             color: #1f2937 !important;
         }
 
+        /* CUSTOM SPLASH / LOADING SCREEN ISLAMI */
+        #app-splash-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            background-color: #059669;
+            background-image:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='1.2'%3E%3Cpolygon points='48,8 60,22 78,22 78,40 92,52 78,64 78,82 60,82 48,94 36,82 18,82 18,64 4,52 18,40 18,22 36,22'/%3E%3Ccircle cx='48' cy='52' r='16'/%3E%3C/g%3E%3C/svg%3E"),
+                radial-gradient(circle at 50% 42%, #10b981 0%, #059669 48%, #064e3b 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            transition: opacity 0.45s ease, visibility 0.45s ease;
+        }
+
+        #app-splash-screen.splash-hide {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        @keyframes splashPulseRing {
+            0% { transform: scale(0.95); opacity: 0.65; }
+            70% { transform: scale(1.22); opacity: 0; }
+            100% { transform: scale(1.22); opacity: 0; }
+        }
+
+        .splash-pulse-ring {
+            animation: splashPulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+        }
+
+        @keyframes splashProgressSlide {
+            0% { transform: translateX(-100%); }
+            50% { transform: translateX(30%); }
+            100% { transform: translateX(220%); }
+        }
+
+        .splash-progress-bar {
+            width: 45%;
+            height: 100%;
+            background: linear-gradient(90deg, #fcd34d, #ffffff, #fbbf24);
+            border-radius: 9999px;
+            animation: splashProgressSlide 1.35s ease-in-out infinite;
+        }
+
         #matrix-canvas {
             position: fixed;
             top: 0;
@@ -408,6 +455,43 @@
     </script>
 </head>
 <body class="">
+
+    <!-- CUSTOM LOADING / SPLASH SCREEN (LOGO BULAT BESAR + JUDUL DI TENGAH) -->
+    <div id="app-splash-screen" aria-label="Memuat Aplikasi MADIN Nurul Falah">
+        <!-- Ornamen Siluet Masjid Halus di Latar -->
+        <svg class="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-[520px] max-w-full h-44 opacity-10 text-emerald-100" viewBox="0 0 360 160" fill="currentColor" aria-hidden="true">
+            <path d="M22 160V72l8-16 8 16v88H22zm28 0V95c0-18 14-32 32-32s32 14 32 32v65H50zm112 0V82c0-26 20-46 46-46s46 20 46 46v78h-92zm46-138l6 10h-12l6-10zm64 138V95c0-18 14-32 32-32s32 14 32 32v65h-64zm70 0V64l8-16 8 16v96h-16z"/>
+        </svg>
+
+        <div class="relative z-10 flex flex-col items-center text-center max-w-xs sm:max-w-sm">
+            <!-- Wadah Logo Bulat Besar -->
+            <div class="relative flex items-center justify-center mb-6">
+                <span class="splash-pulse-ring absolute w-40 h-40 sm:w-48 sm:h-48 rounded-full border-2 border-amber-300/70 bg-amber-300/10"></span>
+                <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-white p-3.5 border-[5px] border-amber-400 shadow-[0_18px_45px_rgba(0,0,0,0.3)] flex items-center justify-center relative z-10 overflow-hidden">
+                    <img src="https://i.ibb.co.com/SX93Cm4m/Whats-App-Image-2026-07-06-at-20-06-14-removebg-preview.png" alt="Logo MADIN Nurul Falah" class="w-full h-full object-contain rounded-full">
+                </div>
+            </div>
+
+            <!-- Tulisan MADIN Nurul Falah Tepat di Bawah Logo -->
+            <span class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-[0.24em] text-amber-300 bg-black/20 px-3.5 py-1 rounded-full border border-white/15 mb-2">
+                Portal Akademik Digital
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-black italic uppercase tracking-tight text-white glow-text leading-tight">
+                MADIN Nurul Falah
+            </h1>
+            <p class="text-[11px] sm:text-xs font-semibold text-emerald-100/90 mt-1">
+                Madrasah Diniyah Takmiliyah • Banjarnegara
+            </p>
+
+            <!-- Bilah Progress Loading -->
+            <div class="w-48 sm:w-56 h-1.5 bg-white/20 rounded-full overflow-hidden mt-7 shadow-inner">
+                <div class="splash-progress-bar"></div>
+            </div>
+            <p class="text-[9px] font-bold uppercase tracking-widest text-emerald-100/75 mt-2">
+                Menyiapkan Sistem...
+            </p>
+        </div>
+    </div>
 
     <canvas id="matrix-canvas"></canvas>
 
@@ -1424,6 +1508,18 @@
         };
 
         // =========================================================================
+        // TUTUP SPLASH SCREEN KUSTOM SECARA HALUS
+        // =========================================================================
+        function hideCustomSplashScreen() {
+            const splash = document.getElementById('app-splash-screen');
+            if (splash && !splash.classList.contains('splash-hide')) {
+                splash.classList.add('splash-hide');
+                setTimeout(() => { splash.remove(); }, 500);
+            }
+        }
+        setTimeout(hideCustomSplashScreen, 2600);
+
+        // =========================================================================
         // PROTEKSI ANTI COPY-PASTE (KECUALI PADA INPUT / TEXTAREA / SELECT)
         // =========================================================================
         function isEditableElement(el) {
@@ -2207,20 +2303,27 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             buildClockTicks(); updateHeroClockAndSchedule(); setInterval(updateHeroClockAndSchedule, 1000);
-            loadData(); initMatrix(); cekEventMendatang();
+            initMatrix(); cekEventMendatang();
             if (document.getElementById('pub-izin-tgl')) document.getElementById('pub-izin-tgl').value = new Date().toISOString().split('T')[0];
             const elHadits = document.getElementById('teks-hadits-harian');
             if (elHadits) { elHadits.style.transition = "opacity 0.35s ease-in-out"; indeksMutiaraSaatIni = Math.floor(Math.random() * daftarMutiara.length); elHadits.innerText = daftarMutiara[indeksMutiaraSaatIni]; }
             setInterval(gantiMutiaraOtomatis, 6000);
 
             const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get('install') === '1' || window.location.hash === '#install') {
-                setTimeout(() => { triggerPwaPromptUI(); }, 250);
-            }
+            const isInstallParam = urlParams.get('install') === '1' || window.location.hash === '#install';
 
             if (window.location.hash === '#daftar') setTimeout(() => showPhase('phase-pendaftaran'), 100);
             else if (window.location.hash === '#izin') setTimeout(() => showPhase('phase-izin'), 100);
             else checkLoginState();
+
+            loadData().finally(() => {
+                setTimeout(() => {
+                    hideCustomSplashScreen();
+                    if (isInstallParam) {
+                        triggerPwaPromptUI();
+                    }
+                }, isInstallParam ? 650 : 1200);
+            });
         });
 
         function handleLogin(e) {
@@ -2299,7 +2402,7 @@
                 editPengurusId = document.getElementById('edit-pengurus-id')?.value || '';
                 targetKatPengurus = document.getElementById('in-pengurus-kat').value;
 
-                // Simpan urutan posisi sebelum record lama dihapus agar saat update foto/profil posisinya tidak pindah ke bawah
+                // Simpan urutan posisi sebelum record lama dihapus agar saat update foto/profil posisinya tetap
                 const currentSorted = urutkanSesuaiInput(
                     (masterData.pengurus || []).filter(p => p.kategori === targetKatPengurus),
                     targetKatPengurus
