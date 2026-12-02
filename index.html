@@ -36,6 +36,15 @@
       });
     </script>
 
+    <!-- DAFTARKAN SERVICE WORKER PWA -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    </script>
+
     <script src="https://cdn.tailwindcss.com"></script>
 
     <!-- OPTIMASI LOADING FONT & ICON -->
@@ -417,8 +426,8 @@
                     Ya, Pasang Sekarang
                 </button>
                 <button onclick="clearInterval(window.pwaCountdownTimer); document.getElementById('pwa-install-popup').classList.add('hidden')" class="w-full py-3 bg-gray-50 text-gray-400 font-bold uppercase rounded-2xl active:scale-95 transition text-[10px] hover:bg-gray-100">
-    Mungkin Nanti
-</button>
+                    Mungkin Nanti
+                </button>
             </div>
         </div>
     </div>
@@ -1491,13 +1500,11 @@
             popup.classList.remove('hidden');
             clearInterval(window.pwaCountdownTimer);
 
-            // Jika browser sudah siap dari awal, langsung aktifkan tombol
             if (window.deferredPrompt || window.pwaInstalled) {
                 setPwaButtonReady();
                 return;
             }
 
-            // Jika belum siap, jalankan hitung mundur 10 detik
             let sisa = 10;
             btnEl.disabled = true;
             btnEl.classList.remove('bg-emerald-600');
@@ -1506,7 +1513,6 @@
             btnEl.textContent = `Menyiapkan Aplikasi (${sisa}s)...`;
 
             window.pwaCountdownTimer = setInterval(() => {
-                // Jika browser sudah siap di tengah jalan, langsung buka tombolnya
                 if (window.deferredPrompt) {
                     setPwaButtonReady();
                     return;
@@ -2274,6 +2280,11 @@
             e.preventDefault();
             const kat = document.getElementById('admin-kategori').value;
             let endpoint = '/add-' + kat, payload = {};
+            let editPengurusId = '';
+            let targetKatPengurus = '';
+            let oldOrderedIds = [];
+            let oldTargetIdx = -1;
+
             if (kat === 'kas') { endpoint = '/add-kas'; payload = { tgl: document.getElementById('in-kas-tgl').value, ket: document.getElementById('in-kas-ket').value, masuk: parseInt(document.getElementById('in-kas-masuk').value) || 0, keluar: parseInt(document.getElementById('in-kas-keluar').value) || 0 }; }
             else if (kat === 'santri') { payload = { nama: document.getElementById('in-nama').value, ttl: `${document.getElementById('in-tempat').value}, ${document.getElementById('in-tgl-y').value}-${document.getElementById('in-tgl-m').value}-${document.getElementById('in-tgl-d').value} | NIK: ${document.getElementById('in-nik').value}`, alamat: `${document.getElementById('in-alamat-jalan').value}, Kelurahan ${document.getElementById('in-kelurahan').value}, Kabupaten ${document.getElementById('in-kabupaten').value}, Provinsi ${document.getElementById('in-provinsi').value}`, ortu: document.getElementById('in-ortu').value, kelas: document.getElementById('in-kelas').value, status: document.getElementById('in-status').value }; }
             else if (kat === 'spp') { payload = { nama: document.getElementById('in-spp-nama').value, bulan: document.getElementById('in-spp-bulan').value, tahun: parseInt(document.getElementById('in-spp-tahun').value) || 2026, jumlah: parseInt(document.getElementById('in-spp-jumlah').value) || 0 }; }
@@ -2285,17 +2296,50 @@
                 const rawHp = document.getElementById('in-pengurus-hp')?.value.trim() || '';
                 const ketTugas = document.getElementById('in-pengurus-ket')?.value.trim() || '';
                 const fotoBase64 = document.getElementById('in-pengurus-foto-base64')?.value || '';
-                const editPengurusId = document.getElementById('edit-pengurus-id')?.value || '';
+                editPengurusId = document.getElementById('edit-pengurus-id')?.value || '';
+                targetKatPengurus = document.getElementById('in-pengurus-kat').value;
+
+                // Simpan urutan posisi sebelum record lama dihapus agar saat update foto/profil posisinya tidak pindah ke bawah
+                const currentSorted = urutkanSesuaiInput(
+                    (masterData.pengurus || []).filter(p => p.kategori === targetKatPengurus),
+                    targetKatPengurus
+                );
+                oldOrderedIds = currentSorted.map(p => String(p.id));
+                if (editPengurusId) {
+                    oldTargetIdx = oldOrderedIds.indexOf(String(editPengurusId));
+                }
+
                 let gabungKontak = rawHp;
                 if (ketTugas) gabungKontak += `|||KET:${ketTugas}`;
                 if (fotoBase64) gabungKontak += `|||FOTO:${fotoBase64}`;
                 if (editPengurusId) { try { await fetch(`${WORKER_URL}/delete-data`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tabel: 'pengurus_data', id: editPengurusId }) }); } catch (err) {} }
-                payload = { nama: document.getElementById('in-pengurus-nama').value, kategori: document.getElementById('in-pengurus-kat').value, alamat: gabungKontak, nik: document.getElementById('in-pengurus-nik')?.value || '', ttl: document.getElementById('in-pengurus-ttl')?.value || '', alamat_lengkap: document.getElementById('in-pengurus-alamat-lengkap')?.value || '' };
+                payload = { nama: document.getElementById('in-pengurus-nama').value, kategori: targetKatPengurus, alamat: gabungKontak, nik: document.getElementById('in-pengurus-nik')?.value || '', ttl: document.getElementById('in-pengurus-ttl')?.value || '', alamat_lengkap: document.getElementById('in-pengurus-alamat-lengkap')?.value || '' };
             }
             else if (kat === 'kelas') { payload = { nama: document.getElementById('in-kelas-nama').value, wali: document.getElementById('in-kelas-wali').value }; }
 
             const res = await fetch(WORKER_URL + endpoint, { method: 'POST', body: JSON.stringify(payload) });
-            if (res.ok) { showToast("Data Berhasil Disimpan!"); batalEditPengurus(); await loadData(); }
+            if (res.ok) {
+                showToast("Data Berhasil Disimpan!");
+                batalEditPengurus();
+                await loadData();
+
+                if (kat === 'pengurus' && targetKatPengurus) {
+                    const updatedList = (masterData.pengurus || []).filter(p => p.kategori === targetKatPengurus);
+                    const newRecord = updatedList
+                        .filter(p => !oldOrderedIds.includes(String(p.id)))
+                        .sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0))[0];
+
+                    if (newRecord) {
+                        if (editPengurusId && oldTargetIdx !== -1) {
+                            oldOrderedIds[oldTargetIdx] = String(newRecord.id);
+                            saveUrutanPengurus(targetKatPengurus, oldOrderedIds);
+                        } else if (oldOrderedIds.length > 0) {
+                            oldOrderedIds.push(String(newRecord.id));
+                            saveUrutanPengurus(targetKatPengurus, oldOrderedIds);
+                        }
+                    }
+                }
+            }
         }
 
         async function saveKebutuhanQuick() { const judul = document.getElementById('in-keb-judul').value; if (!judul) return; const res = await fetch(`${WORKER_URL}/add-kebutuhan`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ nama: judul, skala: document.getElementById('in-keb-skala').value, keterangan: "Input Cepat via Dashboard" }) }); if (res.ok) { showToast("Disimpan!"); document.getElementById('in-keb-judul').value = ''; loadData(); } }
