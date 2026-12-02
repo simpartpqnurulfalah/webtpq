@@ -416,9 +416,9 @@
                 <button id="btn-pwa-install-confirm" onclick="executePwaInstall()" class="w-full py-4 bg-emerald-600 text-white font-black uppercase rounded-2xl shadow-xl active:scale-95 transition">
                     Ya, Pasang Sekarang
                 </button>
-                <button onclick="document.getElementById('pwa-install-popup').classList.add('hidden')" class="w-full py-3 bg-gray-50 text-gray-400 font-bold uppercase rounded-2xl active:scale-95 transition text-[10px] hover:bg-gray-100">
-                    Mungkin Nanti
-                </button>
+                <button onclick="clearInterval(window.pwaCountdownTimer); document.getElementById('pwa-install-popup').classList.add('hidden')" class="w-full py-3 bg-gray-50 text-gray-400 font-bold uppercase rounded-2xl active:scale-95 transition text-[10px] hover:bg-gray-100">
+    Mungkin Nanti
+</button>
             </div>
         </div>
     </div>
@@ -1446,12 +1446,19 @@
         });
 
         // =========================================================================
-        // FUNGSI INSTALL PWA (SUPPORT SEMUA PERANGKAT & BROWSER)
+        // FUNGSI INSTALL PWA DENGAN HITUNG MUNDUR 10 DETIK
         // =========================================================================
-        function refreshPwaModalState() {
-            const msgEl = document.getElementById('pwa-popup-message');
+        window.pwaCountdownTimer = null;
+
+        function setPwaButtonReady() {
+            clearInterval(window.pwaCountdownTimer);
             const btnEl = document.getElementById('btn-pwa-install-confirm');
-            if (!msgEl || !btnEl) return;
+            const msgEl = document.getElementById('pwa-popup-message');
+            if (!btnEl || !msgEl) return;
+
+            btnEl.disabled = false;
+            btnEl.classList.remove('opacity-60', 'cursor-not-allowed', 'bg-gray-400');
+            btnEl.classList.add('bg-emerald-600');
 
             const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
             if (window.pwaInstalled) {
@@ -1464,31 +1471,58 @@
                 msgEl.textContent = "Di iPhone/iPad: tekan tombol Bagikan (kotak dengan panah ke atas) di Safari, lalu pilih 'Tambah ke Layar Utama'.";
                 btnEl.textContent = "Oke, Saya Mengerti";
             } else {
-                msgEl.textContent = "Jika dialog pasang tidak muncul otomatis, buka menu browser (⋮) lalu pilih 'Install aplikasi' atau 'Tambahkan ke layar utama'.";
+                msgEl.textContent = "Siap dipasang. Jika dialog otomatis tidak muncul, buka menu browser (⋮) lalu pilih 'Install aplikasi'.";
                 btnEl.textContent = "Ya, Pasang Sekarang";
             }
         }
 
+        function refreshPwaModalState() {
+            if (window.deferredPrompt || window.pwaInstalled) {
+                setPwaButtonReady();
+            }
+        }
+
         function triggerPwaPromptUI() {
-            refreshPwaModalState();
             const popup = document.getElementById('pwa-install-popup');
-            if (popup) popup.classList.remove('hidden');
+            const btnEl = document.getElementById('btn-pwa-install-confirm');
+            const msgEl = document.getElementById('pwa-popup-message');
+            if (!popup || !btnEl || !msgEl) return;
+
+            popup.classList.remove('hidden');
+            clearInterval(window.pwaCountdownTimer);
+
+            // Jika browser sudah siap dari awal, langsung aktifkan tombol
+            if (window.deferredPrompt || window.pwaInstalled) {
+                setPwaButtonReady();
+                return;
+            }
+
+            // Jika belum siap, jalankan hitung mundur 10 detik
+            let sisa = 10;
+            btnEl.disabled = true;
+            btnEl.classList.remove('bg-emerald-600');
+            btnEl.classList.add('opacity-60', 'cursor-not-allowed', 'bg-gray-400');
+            msgEl.textContent = "Mohon tunggu sebentar, sistem sedang menyiapkan pemasangan aplikasi di perangkat Anda...";
+            btnEl.textContent = `Menyiapkan Aplikasi (${sisa}s)...`;
+
+            window.pwaCountdownTimer = setInterval(() => {
+                // Jika browser sudah siap di tengah jalan, langsung buka tombolnya
+                if (window.deferredPrompt) {
+                    setPwaButtonReady();
+                    return;
+                }
+
+                sisa--;
+                if (sisa > 0) {
+                    btnEl.textContent = `Menyiapkan Aplikasi (${sisa}s)...`;
+                } else {
+                    setPwaButtonReady();
+                }
+            }, 1000);
         }
 
         async function executePwaInstall() {
-            let promptEvent = window.deferredPrompt;
-
-            if (!promptEvent && !window.pwaInstalled) {
-                promptEvent = await new Promise((resolve) => {
-                    const timer = setTimeout(() => resolve(window.deferredPrompt || null), 1200);
-                    window.addEventListener('beforeinstallprompt', (e) => {
-                        e.preventDefault();
-                        window.deferredPrompt = e;
-                        clearTimeout(timer);
-                        resolve(e);
-                    }, { once: true });
-                });
-            }
+            const promptEvent = window.deferredPrompt;
 
             if (promptEvent) {
                 try {
