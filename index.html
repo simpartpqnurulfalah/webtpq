@@ -933,17 +933,9 @@
                     <h2 class="text-[11px] lg:text-xs font-black uppercase tracking-wider text-gray-700">Fitur Utama</h2>
                 </div>
 
-                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 lg:gap-4">
-                    <div id="spp-dashboard-btn" onclick="openModal('spp')" class="bg-white rounded-2xl p-2 lg:p-3 border border-gray-200 shadow-sm hover:border-emerald-500 transition cursor-pointer active:scale-95 flex flex-col">
-                        <div class="h-14 lg:h-20 rounded-xl bg-emerald-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
-                            <img src="https://i.ibb.co.com/ksPqm7RW/Paper-money-or-dollar-bills-and-blue-credit-card-3-D-illustration-removebg-preview.png" alt="SPP" class="h-full object-contain">
-                        </div>
-                        <span class="bg-emerald-700 text-white text-[9px] lg:text-[11px] font-black uppercase tracking-tight py-1.5 lg:py-2 px-1.5 rounded-lg text-center truncate">
-                            SPP
-                        </span>
-                    </div>
-
-                    <div onclick="openModal('jadwal')" class="bg-white rounded-2xl p-2 lg:p-3 border border-gray-200 shadow-sm hover:border-emerald-500 transition cursor-pointer active:scale-95 flex flex-col">
+                <div id="fitur-utama-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 lg:gap-4">
+                    <!-- 1. JADWAL PELAJARAN -->
+                    <div id="card-jadwal-utama" onclick="openModal('jadwal')" class="bg-white rounded-2xl p-2 lg:p-3 border border-gray-200 shadow-sm hover:border-emerald-500 transition cursor-pointer active:scale-95 flex flex-col">
                         <div class="h-14 lg:h-20 rounded-xl bg-blue-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
                             <img src="https://i.ibb.co.com/DDYjG15P/Pngtree-checklist-with-pencil-and-question-23244239.png" alt="Jadwal" class="h-full object-contain">
                         </div>
@@ -952,24 +944,7 @@
                         </span>
                     </div>
 
-                    <div onclick="renderNilaiKelasList()" class="bg-white rounded-2xl p-2 lg:p-3 border border-gray-200 shadow-sm hover:border-emerald-500 transition cursor-pointer active:scale-95 flex flex-col">
-                        <div class="h-14 lg:h-20 rounded-xl bg-purple-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
-                            <img src="https://i.ibb.co.com/zTpb8pxv/business-documents-and-magnifying-glass-business-document-analysis-and-review-free-vector-removebg-p.png" alt="Nilai" class="h-full object-contain">
-                        </div>
-                        <span class="bg-emerald-700 text-white text-[9px] lg:text-[11px] font-black uppercase tracking-tight py-1.5 lg:py-2 px-1.5 rounded-lg text-center truncate">
-                            Nilai
-                        </span>
-                    </div>
-
-                    <div onclick="openModal('buku_saku')" class="bg-white rounded-2xl p-2 lg:p-3 border border-gray-200 shadow-sm hover:border-emerald-500 transition cursor-pointer active:scale-95 flex flex-col">
-                        <div class="h-14 lg:h-20 rounded-xl bg-amber-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
-                            <i class="fa-solid fa-book-quran text-2xl lg:text-3xl text-emerald-700"></i>
-                        </div>
-                        <span class="bg-emerald-700 text-white text-[9px] lg:text-[11px] font-black uppercase tracking-tight py-1.5 lg:py-2 px-1.5 rounded-lg text-center truncate">
-                            Buku Saku
-                        </span>
-                    </div>
-
+                    <!-- 2. GURU HARI INI -->
                     <div id="btn-guru-mengajar-wali" onclick="openGuruMengajarHariIni()" class="bg-white rounded-2xl p-2 lg:p-3 border border-emerald-200 shadow-sm hover:border-emerald-500 transition cursor-pointer active:scale-95 flex flex-col">
                         <div class="h-14 lg:h-20 rounded-xl bg-teal-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
                             <i class="fa-solid fa-chalkboard-user text-2xl lg:text-3xl text-teal-700"></i>
@@ -979,6 +954,37 @@
                         </span>
                     </div>
 
+                    <!-- 3. ABSENSI GURU (ADMIN) -->
+                    <div id="btn-absensi-guru-card" onclick="openAbsensiGuruModal()" class="hidden bg-white rounded-2xl p-2 lg:p-3 border border-emerald-300 shadow-sm hover:border-emerald-500 transition cursor-pointer active:scale-95 flex-col">
+                        <div class="h-14 lg:h-20 rounded-xl bg-emerald-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
+                            <i class="fa-solid fa-user-check text-2xl lg:text-3xl text-emerald-700"></i>
+                        </div>
+                        <span class="bg-emerald-700 text-white text-[9px] lg:text-[11px] font-black uppercase tracking-tight py-1.5 lg:py-2 px-1.5 rounded-lg text-center truncate">
+                            Absensi
+                        </span>
+                    </div>
+
+                    <!-- NILAI -->
+                    <div onclick="renderNilaiKelasList()" class="bg-white rounded-2xl p-2 lg:p-3 border border-gray-200 shadow-sm hover:border-emerald-500 transition cursor-pointer active:scale-95 flex flex-col">
+                        <div class="h-14 lg:h-20 rounded-xl bg-purple-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
+                            <img src="https://i.ibb.co.com/zTpb8pxv/business-documents-and-magnifying-glass-business-document-analysis-and-review-free-vector-removebg-p.png" alt="Nilai" class="h-full object-contain">
+                        </div>
+                        <span class="bg-emerald-700 text-white text-[9px] lg:text-[11px] font-black uppercase tracking-tight py-1.5 lg:py-2 px-1.5 rounded-lg text-center truncate">
+                            Nilai
+                        </span>
+                    </div>
+
+                    <!-- BUKU SAKU -->
+                    <div onclick="openModal('buku_saku')" class="bg-white rounded-2xl p-2 lg:p-3 border border-gray-200 shadow-sm hover:border-emerald-500 transition cursor-pointer active:scale-95 flex flex-col">
+                        <div class="h-14 lg:h-20 rounded-xl bg-amber-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
+                            <i class="fa-solid fa-book-quran text-2xl lg:text-3xl text-emerald-700"></i>
+                        </div>
+                        <span class="bg-emerald-700 text-white text-[9px] lg:text-[11px] font-black uppercase tracking-tight py-1.5 lg:py-2 px-1.5 rounded-lg text-center truncate">
+                            Buku Saku
+                        </span>
+                    </div>
+
+                    <!-- KALENDER TPQ -->
                     <div id="btn-kalender-tpq-wali" onclick="openKalenderTpqModal()" class="bg-white rounded-2xl p-2 lg:p-3 border border-amber-200 shadow-sm hover:border-amber-400 transition cursor-pointer active:scale-95 flex flex-col">
                         <div class="h-14 lg:h-20 rounded-xl bg-amber-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
                             <i class="fa-solid fa-calendar-days text-2xl lg:text-3xl text-amber-600"></i>
@@ -988,21 +994,23 @@
                         </span>
                     </div>
 
+                    <!-- SPP (HANYA MUNCUL JIKA DIAKTIFKAN) -->
+                    <div id="spp-dashboard-btn" onclick="openModal('spp')" class="hidden bg-white rounded-2xl p-2 lg:p-3 border border-gray-200 shadow-sm hover:border-emerald-500 transition cursor-pointer active:scale-95 flex-col">
+                        <div class="h-14 lg:h-20 rounded-xl bg-emerald-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
+                            <img src="https://i.ibb.co.com/ksPqm7RW/Paper-money-or-dollar-bills-and-blue-credit-card-3-D-illustration-removebg-preview.png" alt="SPP" class="h-full object-contain">
+                        </div>
+                        <span class="bg-emerald-700 text-white text-[9px] lg:text-[11px] font-black uppercase tracking-tight py-1.5 lg:py-2 px-1.5 rounded-lg text-center truncate">
+                            SPP
+                        </span>
+                    </div>
+
+                    <!-- LAPORAN KAS -->
                     <div id="btn-laporan-kas" onclick="renderLaporanKas()" class="hidden bg-white rounded-2xl p-2 lg:p-3 border border-amber-300 shadow-sm hover:border-amber-500 transition cursor-pointer active:scale-95 flex-col">
                         <div class="h-14 lg:h-20 rounded-xl bg-amber-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
                             <img src="https://i.ibb.co.com/zHVw6DCX/safe-box-icon-vector-removebg-preview.png" alt="Kas" class="h-full object-contain">
                         </div>
                         <span class="bg-amber-500 text-emerald-950 text-[9px] lg:text-[11px] font-black uppercase tracking-tight py-1.5 lg:py-2 px-1.5 rounded-lg text-center truncate">
                             Laporan Kas
-                        </span>
-                    </div>
-
-                    <div id="btn-absensi-guru-card" onclick="openAbsensiGuruModal()" class="hidden bg-white rounded-2xl p-2 lg:p-3 border border-emerald-300 shadow-sm hover:border-emerald-500 transition cursor-pointer active:scale-95 flex-col">
-                        <div class="h-14 lg:h-20 rounded-xl bg-emerald-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
-                            <i class="fa-solid fa-user-check text-2xl lg:text-3xl text-emerald-700"></i>
-                        </div>
-                        <span class="bg-emerald-700 text-white text-[9px] lg:text-[11px] font-black uppercase tracking-tight py-1.5 lg:py-2 px-1.5 rounded-lg text-center truncate">
-                            Absensi Guru
                         </span>
                     </div>
                 </div>
@@ -1282,18 +1290,16 @@
                         <textarea id="input-keb-ket" class="input-box-light w-full p-3 text-sm font-bold h-20" placeholder="Keterangan Rincian"></textarea>
                     </div>
 
-                    <div id="form-spp" class="space-y-4 pt-2 border-t border-gray-100 hidden">
-                        <select id="in-spp-nama" class="input-box-light w-full p-3 text-sm font-bold"></select>
-                        <div class="grid grid-cols-2 gap-3">
-                            <select id="in-spp-bulan" class="input-box-light w-full p-3 text-sm font-bold">
-                                <option value="Triwulan 1">Triwulan 1 (Jan-Mar)</option>
-                                <option value="Triwulan 2">Triwulan 2 (Apr-Jun)</option>
-                                <option value="Triwulan 3">Triwulan 3 (Jul-Sep)</option>
-                                <option value="Triwulan 4">Triwulan 4 (Okt-Des)</option>
-                            </select>
-                            <input type="number" id="in-spp-tahun" class="input-box-light w-full p-3 text-sm font-bold" value="2026">
+                    <div id="form-guru-hari-ini" class="space-y-4 pt-2 border-t border-gray-100 hidden">
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2">
+                            <p class="text-xs font-black uppercase text-emerald-900">Jadwal Guru Hari Ini</p>
+                            <p class="text-xs text-gray-600 leading-relaxed">
+                                Daftar guru mengajar hari ini tersinkron otomatis dari jadwal pelajaran tiap kelas dan dapat dilihat langsung oleh seluruh ustadz maupun wali santri.
+                            </p>
+                            <button type="button" onclick="openGuruMengajarHariIni()" class="w-full py-3 bg-emerald-700 hover:bg-emerald-600 text-white font-black text-xs uppercase rounded-xl shadow-sm active:scale-95 transition">
+                                <i class="fa-solid fa-chalkboard-user mr-1"></i> Buka & Cek Jadwal Guru Hari Ini
+                            </button>
                         </div>
-                        <input type="number" id="in-spp-jumlah" class="input-box-light w-full p-3 text-sm font-bold" placeholder="Jumlah (Rp)">
                     </div>
 
                     <div id="form-jadwal" class="space-y-3 pt-2 border-t border-gray-100 hidden">
@@ -1375,12 +1381,6 @@
                             <option value="L+">L+</option><option value="L-">L-</option><option value="IJIN">IJIN</option><option value="ALFA">ALFA</option><option value="ANGKA">Nilai Angka</option>
                         </select>
                         <input type="number" id="in-nilai-skor-angka" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Nilai Angka">
-                    </div>
-
-                    <div id="form-notif-spp" class="space-y-4 pt-2 border-t border-gray-100 hidden">
-                        <select id="in-tagihan-triwulan" class="input-box-light w-full p-3 text-sm font-bold">
-                            <option value="Triwulan 1">Triwulan 1</option><option value="Triwulan 2">Triwulan 2</option><option value="Triwulan 3">Triwulan 3</option><option value="Triwulan 4">Triwulan 4</option>
-                        </select>
                     </div>
 
                     <div id="form-kas" class="space-y-4 pt-2 border-t border-gray-100 hidden">
@@ -2413,11 +2413,14 @@
             if (!isReload) showToast(msg, "fa-unlock");
             document.getElementById('admin-indicator').classList.remove('hidden'); document.getElementById('guest-indicator').classList.add('hidden');
             document.getElementById('nav-admin-wrapper').classList.remove('hidden'); document.getElementById('dashboard-admin-tools').classList.remove('hidden');
-            document.getElementById('spp-dashboard-btn').classList.remove('hidden'); document.getElementById('spp-dashboard-btn').classList.add('flex');
-            document.getElementById('btn-guru-mengajar-wali')?.classList.add('hidden'); document.getElementById('btn-kalender-tpq-wali')?.classList.add('hidden');
+            document.getElementById('spp-dashboard-btn')?.classList.add('hidden');
+            document.getElementById('spp-dashboard-btn')?.classList.remove('flex');
+            document.getElementById('btn-guru-mengajar-wali')?.classList.remove('hidden');
+            document.getElementById('btn-kalender-tpq-wali')?.classList.add('hidden');
+
             const sel = document.getElementById('admin-kategori'), btnKas = document.getElementById('btn-laporan-kas'), btnAbsGuru = document.getElementById('btn-absensi-guru-card');
             document.getElementById('sidebar-role').innerText = currentUserRole === 'admin' ? "Super Admin" : (currentUserRole === 'bendahara' ? "Bendahara TPQ" : "Pengurus TPQ");
-            sel.innerHTML = `<option value="santri">Tambah Santri</option><option value="pengurus">Tambah Pengurus</option><option value="kelas">Tambah Kelas</option><option value="pengumuman">Informasi Pengumuman</option><option value="kebutuhan">Kebutuhan TPQ</option><option value="spp">Input Pembayaran SPP</option><option value="kas">💰 Buku Kas Keuangan</option><option value="jadwal">Atur Jadwal Pelajaran</option><option value="nilai">Input Nilai Santri</option><option value="notif-spp">📣 Kirim Notif Tagihan SPP</option>`;
+            sel.innerHTML = `<option value="jadwal">Atur Jadwal Pelajaran</option><option value="guru-hari-ini">📅 Jadwal Guru Hari Ini</option><option value="nilai">Input Nilai & Absensi Santri</option><option value="santri">Tambah Santri</option><option value="pengurus">Tambah Pengurus</option><option value="kelas">Tambah Kelas</option><option value="pengumuman">Informasi Pengumuman</option><option value="kebutuhan">Kebutuhan TPQ</option><option value="kas">💰 Buku Kas Keuangan</option>`;
             if (btnKas) { btnKas.classList.remove('hidden'); btnKas.classList.add('flex'); }
             if (btnAbsGuru) { btnAbsGuru.classList.remove('hidden'); btnAbsGuru.classList.add('flex'); }
             document.getElementById('internal-content-locked').classList.add('hidden'); document.getElementById('internal-content-open').classList.remove('hidden');
@@ -2446,10 +2449,10 @@
 
         function changeAdminForm() {
             const val = document.getElementById('admin-kategori').value;
-            ['form-santri','form-pengurus','form-kelas','form-spp','form-jadwal','form-nilai','form-pengumuman','form-kebutuhan','form-notif-spp','form-kas'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+            ['form-santri','form-pengurus','form-kelas','form-spp','form-guru-hari-ini','form-jadwal','form-nilai','form-pengumuman','form-kebutuhan','form-notif-spp','form-kas'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
             document.getElementById('form-' + val)?.classList.remove('hidden');
             if (val === 'jadwal') populateGuruSelect('adm-jdw-guru');
-            document.getElementById('btn-submit-admin').innerHTML = val === 'notif-spp' ? '<i class="fa-solid fa-paper-plane"></i> Kirim Notif ke Wali' : 'Simpan / Publikasikan';
+            document.getElementById('btn-submit-admin').innerHTML = val === 'guru-hari-ini' ? '<i class="fa-solid fa-chalkboard-user mr-1"></i> Lihat Jadwal Guru Hari Ini' : 'Simpan / Publikasikan';
         }
 
         function batalEditNilai() {
@@ -2464,6 +2467,10 @@
         async function handleAdminSubmit(e) {
             e.preventDefault();
             const kat = document.getElementById('admin-kategori').value;
+            if (kat === 'guru-hari-ini') {
+                openGuruMengajarHariIni();
+                return;
+            }
             let endpoint = '/add-' + kat, payload = {};
             let editPengurusId = '';
             let targetKatPengurus = '';
@@ -2590,7 +2597,45 @@
         function renderSantriList(statusTab, searchQuery = "") { currentModalState = { type: 'santri_list', tab: statusTab }; setupModalUI("Data Santri", "Keseluruhan Data Santri", false, true, true); document.getElementById('modal-tabs-area').innerHTML = `<button onclick="renderSantriList('Aktif')" class="tab-btn flex-1 py-2 rounded-xl text-xs font-black uppercase border-2 ${statusTab === 'Aktif' ? 'active' : 'border-gray-200 text-gray-500'}">Aktif</button><button onclick="renderSantriList('Tidak Aktif')" class="tab-btn flex-1 py-2 rounded-xl text-xs font-black uppercase border-2 ${statusTab === 'Tidak Aktif' ? 'active-red' : 'border-gray-200 text-gray-500'}">Tidak Aktif</button>`; let f = (masterData.santri || []).filter(s => s.status === statusTab); if (searchQuery) f = f.filter(s => s.nama.toLowerCase().includes(searchQuery) || s.kelas.toLowerCase().includes(searchQuery)); document.getElementById('modal-master-content').innerHTML = '<div class="space-y-2.5">' + f.map(s => `<div onclick="renderSantriDetail(${s.id}, '${statusTab}')" class="bg-white p-3.5 rounded-2xl border flex justify-between items-center cursor-pointer"><div><p class="font-black text-xs sm:text-sm text-gray-800">${s.nama}</p><p class="text-[9px] text-gray-500 font-bold uppercase">${s.kelas}</p></div><i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i></div>`).join('') + '</div>'; }
         function renderSantriDetail(id, parentTab) { const s = masterData.santri.find(x => x.id === id); if (!s) return; currentModalState = { type: 'santri_detail', parentTab }; setupModalUI("Detail Santri", "Informasi Santri", true, false, false); document.getElementById('modal-master-content').innerHTML = `<div class="bg-white rounded-3xl p-5 border space-y-2 text-xs"><p class="text-base font-black text-gray-800">${s.nama}</p><p class="text-[10px] font-bold text-emerald-700 uppercase">${s.kelas} • ${s.status}</p><p><b>Wali:</b> ${isAdminActive ? s.ortu : '***'}</p><p><b>Alamat:</b> ${isAdminActive ? s.alamat : '***'}</p></div>`; }
         function renderPengurusKategori() { currentModalState = { type: 'pengurus_kategori' }; setupModalUI("Kepengurusan", "Struktur Organisasi TPQ", false, false, false); document.getElementById('modal-master-content').innerHTML = '<div class="grid grid-cols-2 gap-2.5">' + masterData.kategoriPengurus.filter(k => k !== "Ustadz/Pengajar").map(kat => `<div onclick="renderPengurusList('${kat}')" class="bg-white p-3.5 rounded-2xl border text-center cursor-pointer hover:border-emerald-400"><p class="font-black text-[10px] text-gray-700 uppercase">${kat}</p></div>`).join('') + '</div>'; }
-        function renderKelasList() { currentModalState = { type: 'kelas_list' }; setupModalUI("Data Kelas", "Ruang & Wali Kelas", false, false, false); document.getElementById('modal-master-content').innerHTML = '<div class="space-y-2.5">' + (masterData.kelas || []).map(k => `<div class="bg-white p-3.5 rounded-2xl border"><p class="font-black text-xs sm:text-sm text-gray-800">${k.nama}</p><p class="text-[9px] text-gray-500 font-bold uppercase">${k.wali || '-'}</p></div>`).join('') + '</div>'; }
+        function renderKelasList() {
+            currentModalState = { type: 'kelas_list' };
+            setupModalUI("Data Kelas", "Ruang Kelas & Wali / Pengampu", false, false, false);
+            const kelasArr = Array.isArray(masterData.kelas) ? masterData.kelas : [];
+            if (!kelasArr.length) {
+                document.getElementById('modal-master-content').innerHTML = '<div class="bg-white p-6 rounded-2xl border text-center text-xs font-bold text-gray-400">Belum ada data ruang kelas.</div>';
+                return;
+            }
+            document.getElementById('modal-master-content').innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${kelasArr.map(k => {
+                        const isMalam = (k.nama || '').toUpperCase().includes('WUSTHO');
+                        const jumlahSantriKelas = (masterData.santri || []).filter(s => s.kelas === k.nama && s.status === 'Aktif').length;
+                        return `
+                            <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm flex flex-col justify-between gap-2.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <div class="w-9 h-9 rounded-xl ${isMalam ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'} border flex items-center justify-center text-sm shrink-0">
+                                            <i class="fa-solid fa-school"></i>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <p class="font-black text-xs sm:text-sm text-gray-800 truncate">${k.nama}</p>
+                                            <p class="text-[10px] font-bold text-gray-500 truncate mt-0.5"><i class="fa-solid fa-user-tie text-emerald-600 mr-1"></i>${k.wali || 'Belum diatur'}</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-[8px] font-black uppercase px-2 py-0.5 rounded-md shrink-0 ${isMalam ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+                                        ${isMalam ? 'Malam' : 'Sore'}
+                                    </span>
+                                </div>
+                                <div class="pt-2 border-t border-gray-100 flex items-center justify-between text-[10px] font-bold text-gray-500">
+                                    <span>Santri Aktif: <b class="text-emerald-700">${jumlahSantriKelas}</b></span>
+                                    <span class="text-[9px] uppercase tracking-wider text-gray-400">${isMalam ? '18.30 WIB' : '16.00 WIB'}</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
         function renderSppList() { currentModalState = { type: 'spp_list' }; setupModalUI("Manajemen SPP", "Status Pembayaran", false, false, false); document.getElementById('modal-master-content').innerHTML = isAdminActive ? '<div class="space-y-2">' + (masterData.santri || []).filter(s => s.status === 'Aktif').map(s => `<div class="bg-white p-3 rounded-xl border flex justify-between"><span class="text-xs font-bold">${s.nama}</span><span class="text-[9px] font-black uppercase text-emerald-700">${s.kelas}</span></div>`).join('') + '</div>' : `<div class="bg-white p-6 rounded-2xl border text-center text-xs font-bold text-gray-500">Hubungi pengurus untuk informasi SPP.</div>`; }
         function renderJadwalList() { currentModalState = { type: 'jadwal_list' }; setupModalUI("Jadwal Pelajaran", "Shift Sore (16.00) & Malam (18.30)", false, false, false); if (!masterData.kelas?.length) { document.getElementById('modal-master-content').innerHTML = '<p class="text-center text-gray-400 font-bold py-10">Data kelas kosong</p>'; return; } document.getElementById('modal-master-content').innerHTML = '<div class="space-y-2.5">' + masterData.kelas.map(k => { const namaAman = k.nama.replace(/'/g, "\\'"), isMalam = k.nama.toUpperCase().includes('WUSTHO'); return `<div onclick="renderJadwalDetail('${namaAman}')" class="bg-white p-3.5 rounded-2xl border border-gray-200 flex justify-between items-center cursor-pointer hover:border-emerald-400 transition"><div><p class="font-black text-xs sm:text-sm text-gray-800">${k.nama}</p><p class="text-[9px] font-bold ${isMalam ? 'text-indigo-600' : 'text-amber-600'} uppercase">${isMalam ? 'Shift Malam (18.30 WIB)' : 'Shift Sore (16.00 WIB)'}</p></div><i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i></div>`; }).join('') + '</div>'; }
         function renderJadwalDetail(kelasName) {
