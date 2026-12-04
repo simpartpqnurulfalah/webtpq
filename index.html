@@ -2010,19 +2010,52 @@
 
         function ekstrakInfoHariDariJadwal(kelasObj) {
             const hariIni = getNamaHariIni();
+            const isWustho = (kelasObj.nama || '').toUpperCase().includes('WUSTHO');
+            const hariLiburKelas = isWustho ? 'kamis' : 'jumat';
+            const labelLibur = isWustho ? "Libur Malam Jumat" : "Libur Hari Jumat";
+
             const jadwalKelas = (masterData.jadwal || []).filter(j => j.kelas === kelasObj.nama);
             const jadwalDipakai = jadwalKelas.find(j => j.tipe === "Utama") || jadwalKelas[0];
 
-            if (!jadwalDipakai || !jadwalDipakai.konten) {
-                return { mapelHariIni: "Belum diatur di jadwal", guruHariIni: kelasObj.wali || "Menunggu Penugasan Ustadz" };
+            if (hariIni === hariLiburKelas) {
+                return {
+                    mapelHariIni: labelLibur,
+                    guruHariIni: "Libur KBM",
+                    isLiburHariIni: true
+                };
             }
 
-            const barisHari = jadwalDipakai.konten.split('\n').map(b => b.trim()).find(b => b.toLowerCase().startsWith(hariIni + " ") || b.toLowerCase().startsWith(hariIni + ":") || b.toLowerCase().startsWith(hariIni + "-"));
+            if (!jadwalDipakai || !jadwalDipakai.konten) {
+                return {
+                    mapelHariIni: "Belum diatur di jadwal",
+                    guruHariIni: kelasObj.wali || "Menunggu Penugasan Ustadz",
+                    isLiburHariIni: false
+                };
+            }
+
+            const barisHari = jadwalDipakai.konten.split('\n').map(b => b.trim()).find(b =>
+                b.toLowerCase().startsWith(hariIni + " ") ||
+                b.toLowerCase().startsWith(hariIni + ":") ||
+                b.toLowerCase().startsWith(hariIni + "-")
+            );
+
             if (!barisHari) {
-                return { mapelHariIni: `Tidak ada jadwal ${hariIni.charAt(0).toUpperCase() + hariIni.slice(1)}`, guruHariIni: kelasObj.wali || "Menunggu Penugasan Ustadz" };
+                return {
+                    mapelHariIni: `Tidak ada jadwal ${hariIni.charAt(0).toUpperCase() + hariIni.slice(1)}`,
+                    guruHariIni: kelasObj.wali || "Menunggu Penugasan Ustadz",
+                    isLiburHariIni: false
+                };
             }
 
             const setelahHari = barisHari.replace(/^[^:|\-]+\s*[:|\-]\s*/, '').trim();
+            if (/libur/i.test(setelahHari)) {
+                return {
+                    mapelHariIni: setelahHari || labelLibur,
+                    guruHariIni: "Libur KBM",
+                    isLiburHariIni: true
+                };
+            }
+
             let guruDitemukan = "", mapelBersih = setelahHari;
 
             const matchGuruLabel = setelahHari.match(/(?:\||,|;|\(|\-)\s*guru\s*[:\-]?\s*([^\)\|\n]+)/i);
@@ -2037,7 +2070,11 @@
                 }
             }
 
-            return { mapelHariIni: mapelBersih || setelahHari, guruHariIni: guruDitemukan || kelasObj.wali || "Menunggu Penugasan Ustadz" };
+            return {
+                mapelHariIni: mapelBersih || setelahHari,
+                guruHariIni: guruDitemukan || kelasObj.wali || "Menunggu Penugasan Ustadz",
+                isLiburHariIni: false
+            };
         }
 
         function openGuruMengajarHariIni(activeShift = 'sore') {
@@ -2072,7 +2109,28 @@
                 listToRender.forEach(k => {
                     const info = ekstrakInfoHariDariJadwal(k);
                     const namaAman = (k.nama || '').replace(/'/g, "\\'");
-                    html += `<div class="bg-white p-3.5 rounded-2xl border border-gray-200 flex items-center justify-between gap-3 shadow-sm"><div class="min-w-0"><p class="text-xs font-black text-gray-800">${k.nama}</p><p class="text-[11px] font-extrabold text-emerald-700 mt-0.5 truncate"><i class="fa-solid fa-chalkboard-user mr-1"></i> ${info.guruHariIni}</p><p class="text-[10px] font-semibold text-gray-500 mt-0.5 truncate"><i class="fa-solid fa-book-open mr-1 text-gray-400"></i> Materi: ${info.mapelHariIni}</p></div><div class="flex flex-col items-end gap-1.5 shrink-0"><span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">${shiftKey === 'malam' ? 'Malam' : 'Sore'}</span>${isAdminActive ? `<button onclick="openFormJadwalInline('${namaAman}')" class="text-[9px] font-black text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded-lg uppercase">Atur Jadwal</button>` : ''}</div></div>`;
+                    const liburMerah = Boolean(info.isLiburHariIni);
+
+                    html += `
+                        <div class="${liburMerah ? 'bg-red-50/70 border-red-300' : 'bg-white border-gray-200'} p-3.5 rounded-2xl border flex items-center justify-between gap-3 shadow-sm">
+                            <div class="min-w-0">
+                                <p class="text-xs font-black ${liburMerah ? 'text-red-700' : 'text-gray-800'}">${k.nama}</p>
+                                <p class="text-[11px] font-extrabold ${liburMerah ? 'text-red-600' : 'text-emerald-700'} mt-0.5 truncate">
+                                    <i class="fa-solid ${liburMerah ? 'fa-calendar-xmark' : 'fa-chalkboard-user'} mr-1"></i> ${info.guruHariIni}
+                                </p>
+                                <p class="text-[10px] font-semibold ${liburMerah ? 'text-red-600 font-bold' : 'text-gray-500'} mt-0.5 truncate">
+                                    <i class="fa-solid fa-book-open mr-1 ${liburMerah ? 'text-red-500' : 'text-gray-400'}"></i> Materi: ${info.mapelHariIni}
+                                </p>
+                            </div>
+                            <div class="flex flex-col items-end gap-1.5 shrink-0">
+                                ${liburMerah
+                                    ? `<span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-red-600 text-white border border-red-700">LIBUR</span>`
+                                    : `<span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">${shiftKey === 'malam' ? 'Malam' : 'Sore'}</span>`
+                                }
+                                ${isAdminActive ? `<button onclick="openFormJadwalInline('${namaAman}')" class="text-[9px] font-black text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded-lg uppercase">Atur Jadwal</button>` : ''}
+                            </div>
+                        </div>
+                    `;
                 });
             }
             document.getElementById('modal-master-content').innerHTML = html + `</div>`;
@@ -2539,6 +2597,8 @@
             currentModalState = { type: 'jadwal_detail', kelasName };
             setupModalUI(`Jadwal ${kelasName}`, "Rincian Pelajaran & Guru", true, false, false);
             const namaAman = (kelasName || "").replace(/'/g, "\\'");
+            const isWustho = (kelasName || '').toUpperCase().includes('WUSTHO');
+            const hariLiburNama = isWustho ? 'kamis' : 'jumat';
             const schedules = masterData.jadwal ? masterData.jadwal.filter(j => j.kelas === kelasName) : [];
             const data = schedules.find(s => s.tipe === "Utama") || schedules[0];
 
@@ -2549,7 +2609,11 @@
 
             document.getElementById('modal-master-content').innerHTML = `
                 <div class="bg-white rounded-2xl p-4 border border-gray-200 space-y-2">
-                    ${data.konten.split('\n').filter(x => x.trim()).map(item => `<p class="text-xs font-bold text-gray-800 border-b border-gray-50 pb-1.5 last:border-0">${item}</p>`).join('')}
+                    ${data.konten.split('\n').filter(x => x.trim()).map(item => {
+                        const lower = item.trim().toLowerCase();
+                        const isBarisLibur = lower.startsWith(hariLiburNama + ' ') || lower.startsWith(hariLiburNama + ':') || /libur/i.test(item);
+                        return `<p class="text-xs ${isBarisLibur ? 'font-black text-red-600 bg-red-50 px-2.5 py-1.5 rounded-xl border border-red-200' : 'font-bold text-gray-800'} border-b border-gray-50 pb-1.5 last:border-0">${item}</p>`;
+                    }).join('')}
                 </div>
                 ${isAdminActive ? `
                     <div class="grid grid-cols-2 gap-2 mt-3">
