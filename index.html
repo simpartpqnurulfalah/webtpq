@@ -5,7 +5,7 @@
     <meta name="theme-color" content="#059669">
     <link rel="apple-touch-icon" href="https://i.ibb.co.com/SX93Cm4m/Whats-App-Image-2026-07-06-at-20-06-14-removebg-preview.png">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Madrasah Diniyah Takmiliyah | Management System</title>
 
     <!-- TANGKAP EVENT INSTALL PWA SEJAK AWAL HALAMAN DIMUAT -->
@@ -85,6 +85,17 @@
             -ms-user-select: text !important;
             user-select: text !important;
             -webkit-touch-callout: default !important;
+        }
+
+        /* MATIKAN FITUR ZOOM KHUSUS TAMPILAN HP */
+        @media (max-width: 767px) {
+            html, body {
+                touch-action: manipulation;
+                -webkit-text-size-adjust: 100%;
+            }
+            input, textarea, select {
+                font-size: 16px !important;
+            }
         }
 
         body {
@@ -1364,7 +1375,15 @@
                         <input type="text" id="in-nilai-mapel-input" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Ketik nama pelajaran...">
                         <div id="mode-materi-otomatis" class="grid grid-cols-2 gap-2">
                             <select id="in-nilai-tingkat" class="input-box-light w-full p-2.5 text-xs font-bold">
-                                <option value="JILID 1">JILID 1</option><option value="JILID 2">JILID 2</option><option value="JILID 3">JILID 3</option><option value="JILID 4">JILID 4</option><option value="JILID 5">JILID 5</option><option value="JILID 6">JILID 6</option><option value="BAB">BAB</option>
+                                <option value="JILID PEMULA">JILID PEMULA</option>
+                                <option value="JILID 1">JILID 1</option>
+                                <option value="JILID 2">JILID 2</option>
+                                <option value="JILID 3">JILID 3</option>
+                                <option value="JILID 4">JILID 4</option>
+                                <option value="JILID 5">JILID 5</option>
+                                <option value="JILID 6">JILID 6</option>
+                                <option value="JILID 7">JILID 7</option>
+                                <option value="BAB">BAB</option>
                             </select>
                             <select id="in-nilai-halaman" class="input-box-light w-full p-2.5 text-xs font-bold">
                                 <script>for(let i=1;i<=150;i++) document.write('<option value="'+i+'">Hal '+i+'</option>');</script>
@@ -1377,9 +1396,19 @@
                             <input type="number" id="in-nilai-ayat" class="input-box-light w-full p-2.5 text-xs font-bold" placeholder="Ayat">
                         </div>
                         <input type="text" id="in-nilai-materi-manual" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Keterangan izin / materi...">
-                        <select id="in-nilai-skor" class="input-box-light w-full p-3 text-sm font-bold" onchange="cekSkorAngka(this.value)">
-                            <option value="L+">L+</option><option value="L-">L-</option><option value="IJIN">IJIN</option><option value="ALFA">ALFA</option><option value="ANGKA">Nilai Angka</option>
-                        </select>
+                        <div class="space-y-1.5">
+                            <select id="in-nilai-skor" class="w-full p-3 text-sm font-black rounded-xl border transition outline-none bg-green-50 text-green-700 border-green-300" onchange="cekSkorAngka(this.value)">
+                                <option value="L" class="bg-white text-green-700 font-bold">L (Lancar)</option>
+                                <option value="L+" class="bg-white text-emerald-700 font-bold">L+ (Lancar Sekali)</option>
+                                <option value="L-" class="bg-white text-red-600 font-bold">L- (Tidak Lancar)</option>
+                                <option value="IJIN" class="bg-white text-yellow-700 font-bold">IJIN</option>
+                                <option value="ALFA" class="bg-white text-red-700 font-bold">ALFA</option>
+                                <option value="ANGKA" class="bg-white text-gray-800 font-bold">Nilai Angka</option>
+                            </select>
+                            <p id="info-warna-skor" class="text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg inline-block bg-green-100 text-green-800">
+                                L : Lancar
+                            </p>
+                        </div>
                         <input type="number" id="in-nilai-skor-angka" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Nilai Angka">
                     </div>
 
@@ -1503,6 +1532,25 @@
             santri: [], pengurus: [], pengumuman: [], kebutuhan: [],
             kelas: [], spp: [], jadwal: [], nilai: [], kas: [],
             kategoriPengurus: ["Kesantrian", "Humas", "Keamanan", "Kurikulum", "Sarpras", "Bendahara", "Ustadz/Pengajar"]
+        };
+
+        // Urutan terkunci di HTML berdasarkan yang paling lama mengajar (dari atas ke bawah)
+        const URUTAN_TERKUNCI_PENGURUS = {
+            "Ustadz/Pengajar": [
+                "Ngabidin",
+                "Lutfil Hanif",
+                "Heri Kurniawan",
+                "Ibnul Sholeh",
+                "Widiawati Nur Laili",
+                "Tri Nofiah",
+                "Tiyaningsih"
+            ],
+            "Kesantrian": [],
+            "Humas": [],
+            "Keamanan": [],
+            "Kurikulum": [],
+            "Sarpras": [],
+            "Bendahara": []
         };
 
         // =========================================================================
@@ -1680,39 +1728,52 @@
         ];
 
         // =========================================================================
-        // URUTAN INPUT (INPUT BARU DI BAWAH, BUKAN ABJAD) + GESER KARTU
+        // URUTAN TERKUNCI DI HTML + SIMPAN POSISI NAMA SAAT EDIT
         // =========================================================================
         let dragPengurusState = { draggingId: null, kategori: null, isDirect: false, touchStartY: 0, longPressTimer: null };
 
         function getSavedUrutanPengurus(kategori) {
             try {
-                const rawLocal = localStorage.getItem(`tpq_urutan_pengurus_${kategori}`);
+                const rawLocal = localStorage.getItem(`tpq_urutan_nama_pengurus_${kategori}`);
                 const parsed = rawLocal ? JSON.parse(rawLocal) : [];
-                return Array.isArray(parsed) ? parsed.map(String) : [];
+                return Array.isArray(parsed) ? parsed.map(n => String(n).trim().toLowerCase()) : [];
             } catch (e) {
                 return [];
             }
         }
 
-        function saveUrutanPengurus(kategori, orderedIds) {
-            try { localStorage.setItem(`tpq_urutan_pengurus_${kategori}`, JSON.stringify(orderedIds.map(String))); } catch (e) {}
+        function saveUrutanPengurus(kategori, orderedNames) {
+            try {
+                localStorage.setItem(
+                    `tpq_urutan_nama_pengurus_${kategori}`,
+                    JSON.stringify(orderedNames.map(n => String(n).trim()))
+                );
+            } catch (e) {}
         }
 
         function urutkanSesuaiInput(list, kategori) {
-            const savedIds = getSavedUrutanPengurus(kategori);
-            const hasManualOrder = savedIds.length > 0;
+            const lockedNames = (URUTAN_TERKUNCI_PENGURUS[kategori] || [])
+                .map(n => String(n).trim().toLowerCase())
+                .filter(Boolean);
+            const savedNames = getSavedUrutanPengurus(kategori);
+
+            const priorityList = [...lockedNames];
+            savedNames.forEach(n => {
+                if (!priorityList.includes(n)) priorityList.push(n);
+            });
 
             return [...list].sort((a, b) => {
-                if (hasManualOrder) {
-                    const idxA = savedIds.indexOf(String(a.id));
-                    const idxB = savedIds.indexOf(String(b.id));
-                    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-                    if (idxA !== -1) return -1;
-                    if (idxB !== -1) return 1;
-                }
-                const idA = Number(a.id) || 0;
-                const idB = Number(b.id) || 0;
-                return idA - idB;
+                const namaA = String(a.nama || '').trim().toLowerCase();
+                const namaB = String(b.nama || '').trim().toLowerCase();
+
+                const idxA = priorityList.indexOf(namaA);
+                const idxB = priorityList.indexOf(namaB);
+
+                if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                if (idxA !== -1) return -1;
+                if (idxB !== -1) return 1;
+
+                return (Number(a.id) || 0) - (Number(b.id) || 0);
             });
         }
 
@@ -1732,7 +1793,7 @@
             insertIdx = Math.max(0, Math.min(sorted.length, insertIdx));
 
             sorted.splice(insertIdx, 0, movedItem);
-            saveUrutanPengurus(kategori, sorted.map(x => String(x.id)));
+            saveUrutanPengurus(kategori, sorted.map(x => String(x.nama || '').trim()));
             renderPengurusList(kategori, dragPengurusState.isDirect);
             showToast("Urutan Diperbarui!");
         }
@@ -2381,6 +2442,7 @@
             const elHadits = document.getElementById('teks-hadits-harian');
             if (elHadits) { elHadits.style.transition = "opacity 0.35s ease-in-out"; indeksMutiaraSaatIni = Math.floor(Math.random() * daftarMutiara.length); elHadits.innerText = daftarMutiara[indeksMutiaraSaatIni]; }
             setInterval(gantiMutiaraOtomatis, 6000);
+            cekSkorAngka(document.getElementById('in-nilai-skor')?.value || 'L+');
 
             const urlParams = new URLSearchParams(window.location.search);
             const isInstallParam = urlParams.get('install') === '1' || window.location.hash === '#install';
@@ -2452,6 +2514,7 @@
             ['form-santri','form-pengurus','form-kelas','form-spp','form-guru-hari-ini','form-jadwal','form-nilai','form-pengumuman','form-kebutuhan','form-notif-spp','form-kas'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
             document.getElementById('form-' + val)?.classList.remove('hidden');
             if (val === 'jadwal') populateGuruSelect('adm-jdw-guru');
+            if (val === 'nilai') cekSkorAngka(document.getElementById('in-nilai-skor')?.value || 'L+');
             document.getElementById('btn-submit-admin').innerHTML = val === 'guru-hari-ini' ? '<i class="fa-solid fa-chalkboard-user mr-1"></i> Lihat Jadwal Guru Hari Ini' : 'Simpan / Publikasikan';
         }
 
@@ -2474,8 +2537,6 @@
             let endpoint = '/add-' + kat, payload = {};
             let editPengurusId = '';
             let targetKatPengurus = '';
-            let oldOrderedIds = [];
-            let oldTargetIdx = -1;
             let editNilaiId = '';
 
             if (kat === 'kas') { endpoint = '/add-kas'; payload = { tgl: document.getElementById('in-kas-tgl').value, ket: document.getElementById('in-kas-ket').value, masuk: parseInt(document.getElementById('in-kas-masuk').value) || 0, keluar: parseInt(document.getElementById('in-kas-keluar').value) || 0 }; }
@@ -2531,22 +2592,31 @@
                 const fotoBase64 = document.getElementById('in-pengurus-foto-base64')?.value || '';
                 editPengurusId = document.getElementById('edit-pengurus-id')?.value || '';
                 targetKatPengurus = document.getElementById('in-pengurus-kat').value;
+                const namaInputBaru = document.getElementById('in-pengurus-nama').value.trim();
 
-                // Simpan urutan posisi sebelum record lama dihapus agar saat update foto/profil posisinya tetap
-                const currentSorted = urutkanSesuaiInput(
-                    (masterData.pengurus || []).filter(p => p.kategori === targetKatPengurus),
-                    targetKatPengurus
-                );
-                oldOrderedIds = currentSorted.map(p => String(p.id));
+                const listKatSaatIni = (masterData.pengurus || []).filter(p => p.kategori === targetKatPengurus);
+                const currentSorted = urutkanSesuaiInput(listKatSaatIni, targetKatPengurus);
+                const orderedNames = currentSorted.map(p => String(p.nama || '').trim());
+
                 if (editPengurusId) {
-                    oldTargetIdx = oldOrderedIds.indexOf(String(editPengurusId));
+                    const recordLama = listKatSaatIni.find(p => String(p.id) === String(editPengurusId));
+                    const idxNamaLama = recordLama
+                        ? orderedNames.findIndex(n => n.toLowerCase() === String(recordLama.nama || '').trim().toLowerCase())
+                        : -1;
+                    if (idxNamaLama !== -1 && namaInputBaru) {
+                        orderedNames[idxNamaLama] = namaInputBaru;
+                    }
+                    saveUrutanPengurus(targetKatPengurus, orderedNames);
+                } else if (namaInputBaru && !orderedNames.some(n => n.toLowerCase() === namaInputBaru.toLowerCase())) {
+                    orderedNames.push(namaInputBaru);
+                    saveUrutanPengurus(targetKatPengurus, orderedNames);
                 }
 
                 let gabungKontak = rawHp;
                 if (ketTugas) gabungKontak += `|||KET:${ketTugas}`;
                 if (fotoBase64) gabungKontak += `|||FOTO:${fotoBase64}`;
                 if (editPengurusId) { try { await fetch(`${WORKER_URL}/delete-data`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tabel: 'pengurus_data', id: editPengurusId }) }); } catch (err) {} }
-                payload = { nama: document.getElementById('in-pengurus-nama').value, kategori: targetKatPengurus, alamat: gabungKontak, nik: document.getElementById('in-pengurus-nik')?.value || '', ttl: document.getElementById('in-pengurus-ttl')?.value || '', alamat_lengkap: document.getElementById('in-pengurus-alamat-lengkap')?.value || '' };
+                payload = { nama: namaInputBaru, kategori: targetKatPengurus, alamat: gabungKontak, nik: document.getElementById('in-pengurus-nik')?.value || '', ttl: document.getElementById('in-pengurus-ttl')?.value || '', alamat_lengkap: document.getElementById('in-pengurus-alamat-lengkap')?.value || '' };
             }
             else if (kat === 'kelas') { payload = { nama: document.getElementById('in-kelas-nama').value, wali: document.getElementById('in-kelas-wali').value }; }
 
@@ -2562,23 +2632,6 @@
 
                 if (editNilaiId) {
                     switchTab('panel');
-                }
-
-                if (kat === 'pengurus' && targetKatPengurus) {
-                    const updatedList = (masterData.pengurus || []).filter(p => p.kategori === targetKatPengurus);
-                    const newRecord = updatedList
-                        .filter(p => !oldOrderedIds.includes(String(p.id)))
-                        .sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0))[0];
-
-                    if (newRecord) {
-                        if (editPengurusId && oldTargetIdx !== -1) {
-                            oldOrderedIds[oldTargetIdx] = String(newRecord.id);
-                            saveUrutanPengurus(targetKatPengurus, oldOrderedIds);
-                        } else if (oldOrderedIds.length > 0) {
-                            oldOrderedIds.push(String(newRecord.id));
-                            saveUrutanPengurus(targetKatPengurus, oldOrderedIds);
-                        }
-                    }
                 }
             }
         }
@@ -2704,6 +2757,8 @@
                     let badgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-200';
                     if (skorTeks === 'L-') {
                         badgeClass = 'bg-red-50 text-red-600 border-red-200';
+                    } else if (skorTeks === 'L') {
+                        badgeClass = 'bg-green-100 text-green-700 border-green-300';
                     } else if (skorTeks === 'IJIN') {
                         badgeClass = 'bg-yellow-100 text-yellow-700 border-yellow-300';
                     } else if (skorTeks === 'ALFA' || skorTeks === '0') {
@@ -2737,6 +2792,45 @@
             document.getElementById('mode-materi-otomatis')?.classList.toggle('hidden', isIzinAlfa || isQuran);
             document.getElementById('mode-materi-alquran')?.classList.toggle('hidden', isIzinAlfa || !isQuran);
             document.getElementById('in-nilai-materi-manual')?.classList.toggle('hidden', !isIzinAlfa);
+
+            const skorSelect = document.getElementById('in-nilai-skor');
+            const infoBadge = document.getElementById('info-warna-skor');
+            if (skorSelect) {
+                skorSelect.className = 'w-full p-3 text-sm font-black rounded-xl border transition outline-none ';
+                if (v === 'L-') {
+                    skorSelect.className += 'bg-red-50 text-red-600 border-red-300';
+                } else if (v === 'L') {
+                    skorSelect.className += 'bg-green-50 text-green-700 border-green-300';
+                } else if (v === 'IJIN') {
+                    skorSelect.className += 'bg-yellow-50 text-yellow-700 border-yellow-300';
+                } else if (v === 'ALFA') {
+                    skorSelect.className += 'bg-red-100 text-red-700 border-red-300';
+                } else {
+                    skorSelect.className += 'bg-emerald-50 text-emerald-800 border-emerald-300';
+                }
+            }
+            if (infoBadge) {
+                infoBadge.className = 'text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-lg inline-block ';
+                if (v === 'L-') {
+                    infoBadge.className += 'bg-red-100 text-red-700';
+                    infoBadge.innerText = 'L- : Tidak Lancar';
+                } else if (v === 'L') {
+                    infoBadge.className += 'bg-green-100 text-green-800';
+                    infoBadge.innerText = 'L : Lancar';
+                } else if (v === 'IJIN') {
+                    infoBadge.className += 'bg-yellow-100 text-yellow-800';
+                    infoBadge.innerText = 'IJIN : Izin Tidak Masuk';
+                } else if (v === 'ALFA') {
+                    infoBadge.className += 'bg-red-100 text-red-800';
+                    infoBadge.innerText = 'ALFA : Tanpa Keterangan';
+                } else if (v === 'ANGKA') {
+                    infoBadge.className += 'bg-blue-100 text-blue-800';
+                    infoBadge.innerText = 'Nilai Angka';
+                } else {
+                    infoBadge.className += 'bg-emerald-100 text-emerald-800';
+                    infoBadge.innerText = 'L+ : Lancar Sekali';
+                }
+            }
         }
         function sapaPengguna(role) { const url = role === 'admin' ? "https://raw.githubusercontent.com/simpartpqnurulfalah/webtpq/main/pengasuh.mp3" : ((role === 'bendahara' || role === 'pengurus') ? "https://raw.githubusercontent.com/simpartpqnurulfalah/webtpq/main/pengurus.mp3" : "https://raw.githubusercontent.com/simpartpqnurulfalah/webtpq/main/walisantri.mp3"); const a = new Audio(url); a.volume = 1.0; a.play().catch(() => {}); }
         let defaultCatatan = [{ id: 1, judul: "Nadhom Alala Tanalul 'Ilma", kategori: "Akhlak & Adab", isi: "اَلاَ لاَ تَنَالُ الْعِلْمَ اِلاَّ بِسِتَّةٍ ۞ سَأُنْبِيْكَ عَنْ مَجْمُوْعِهَا بِبَيَانٍ" }];
