@@ -1005,7 +1005,7 @@
                         </span>
                     </div>
 
-                    <!-- SPP (HANYA MUNCUL JIKA DIAKTIFKAN) -->
+                    <!-- SPP -->
                     <div id="spp-dashboard-btn" onclick="openModal('spp')" class="hidden bg-white rounded-2xl p-2 lg:p-3 border border-gray-200 shadow-sm hover:border-emerald-500 transition cursor-pointer active:scale-95 flex-col">
                         <div class="h-14 lg:h-20 rounded-xl bg-emerald-50 flex items-center justify-center p-1.5 lg:p-2 mb-1.5 lg:mb-2">
                             <img src="https://i.ibb.co.com/ksPqm7RW/Paper-money-or-dollar-bills-and-blue-credit-card-3-D-illustration-removebg-preview.png" alt="SPP" class="h-full object-contain">
@@ -1395,7 +1395,7 @@
                             </select>
                             <input type="number" id="in-nilai-ayat" class="input-box-light w-full p-2.5 text-xs font-bold" placeholder="Ayat">
                         </div>
-                        <input type="text" id="in-nilai-materi-manual" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Keterangan izin / materi...">
+                        <input type="text" id="in-nilai-materi-manual" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Keterangan izin / kegiatan...">
                         <div class="space-y-1.5">
                             <select id="in-nilai-skor" class="w-full p-3 text-sm font-black rounded-xl border transition outline-none bg-green-50 text-green-700 border-green-300" onchange="cekSkorAngka(this.value)">
                                 <option value="L" class="bg-white text-green-700 font-bold">L (Lancar)</option>
@@ -2218,6 +2218,9 @@
             document.getElementById('modal-master-content').innerHTML = `<div class="space-y-4"><div class="bg-emerald-700 text-white p-4 rounded-2xl flex items-center justify-between shadow-sm"><div><p class="text-[9px] font-bold uppercase tracking-wider text-emerald-100">Saldo Kas Saat Ini</p><p class="text-lg font-black mt-0.5">Rp ${saldo.toLocaleString('id-ID')}</p></div><button onclick="exportKasExcel()" class="px-3 py-2 bg-amber-400 text-emerald-950 rounded-xl text-[10px] font-black uppercase"><i class="fa-solid fa-file-excel mr-1"></i> Excel</button></div><div class="overflow-x-auto bg-white rounded-2xl border border-gray-200 shadow-sm"><table class="w-full text-[11px] text-left"><thead class="bg-emerald-50 text-emerald-900 font-black uppercase text-[9px] border-b border-gray-200"><tr><th class="p-2.5">No</th><th class="p-2.5">Tanggal & Ket</th><th class="p-2.5 text-right">Masuk</th><th class="p-2.5 text-right">Keluar</th><th class="p-2.5 text-right">Saldo</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>`;
         }
 
+        // =========================================================================
+        // ABSENSI GURU SIMPEL: HARIAN DI ATAS (TANPA SKROL PANJANG) & TAB REKAP
+        // =========================================================================
         function getDaftarGuru() {
             const list = Array.isArray(masterData.pengurus) ? masterData.pengurus : [];
             const guruOnly = list.filter(p => (p.kategori || '').toLowerCase().includes('ustadz') || (p.kategori || '').toLowerCase().includes('pengajar'));
@@ -2228,42 +2231,245 @@
             return (masterData.nilai || []).filter(n => n.mapel === 'Absensi Guru' || n.kelas === 'Absensi Guru').sort((a, b) => (b.id || 0) - (a.id || 0));
         }
 
-        function openAbsensiGuruModal() {
-            currentModalState = { type: 'absensi_guru' };
-            setupModalUI("Absensi Guru", "Kehadiran Ustadz / Pengajar", false, false, false);
-            const guruList = getDaftarGuru(), riwayat = getRiwayatAbsensiGuru(), todayIso = new Date().toISOString().split('T')[0];
-            const guruOptions = guruList.length ? guruList.map(g => `<option value="${g.nama}">${g.nama} (${g.kategori || 'Guru'})</option>`).join('') : `<option value="">-- Belum ada data guru --</option>`;
-            const riwayatHtml = riwayat.length ? '<div class="space-y-2">' + riwayat.map(item => {
-                const hadir = item.skor === 'HADIR';
-                return `<div class="bg-white p-3.5 rounded-2xl border ${hadir ? 'border-emerald-200' : 'border-red-200'} flex items-center justify-between gap-2 shadow-sm"><div class="min-w-0"><p class="text-xs font-black text-gray-800 truncate">${item.nama}</p><p class="text-[10px] font-semibold text-gray-500 truncate">${item.materi || '-'}</p></div><div class="flex items-center gap-2 shrink-0"><span class="px-2.5 py-1 rounded-lg text-[9px] font-black uppercase ${hadir ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}">${hadir ? 'HADIR' : 'TIDAK HADIR'}</span>${isAdminActive && item.id ? `<button onclick="hapusAbsensiGuru(${item.id})" class="w-7 h-7 rounded-lg bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition flex items-center justify-center text-[10px]"><i class="fa-solid fa-trash"></i></button>` : ''}</div></div>`;
-            }).join('') + '</div>' : `<div class="text-center py-6 bg-white rounded-2xl border border-gray-200 text-xs font-bold text-gray-400">Belum ada data absensi guru tersimpan.</div>`;
-
-            document.getElementById('modal-master-content').innerHTML = `<div class="space-y-4"><form onsubmit="simpanAbsensiGuru(event)" class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm space-y-3"><div class="flex items-center justify-between"><p class="text-xs font-black uppercase text-emerald-800">Catat Absensi Guru</p><span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Cloudflare Worker</span></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"><div><label class="text-[9px] font-black uppercase text-gray-500 block mb-1">Tanggal</label><input type="date" id="abs-guru-tgl" value="${todayIso}" required class="input-box-light w-full p-2.5 text-xs font-bold text-gray-800 outline-none"></div><div><label class="text-[9px] font-black uppercase text-gray-500 block mb-1">Nama Guru / Ustadz</label><select id="abs-guru-nama" required class="input-box-light w-full p-2.5 text-xs font-bold text-gray-800 outline-none"><option value="">-- Pilih Guru --</option>${guruOptions}</select></div></div><div><label class="text-[9px] font-black uppercase text-gray-500 block mb-1">Status Kehadiran</label><div class="grid grid-cols-2 gap-2"><label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 font-black text-xs cursor-pointer"><input type="radio" name="abs-guru-status" value="HADIR" checked onchange="toggleKetTidakHadir(false)"><span>HADIR</span></label><label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border border-red-300 bg-red-50 text-red-700 font-black text-xs cursor-pointer"><input type="radio" name="abs-guru-status" value="TIDAK HADIR" onchange="toggleKetTidakHadir(true)"><span>TIDAK HADIR</span></label></div></div><div id="abs-guru-ket-wrap" class="hidden"><label class="text-[9px] font-black uppercase text-gray-500 block mb-1">Keterangan Tidak Hadir</label><input type="text" id="abs-guru-ket" placeholder="Contoh: Sakit / Izin" class="input-box-light w-full p-2.5 text-xs font-bold text-gray-800 outline-none"></div><button type="submit" id="btn-simpan-abs-guru" class="w-full py-3 bg-emerald-700 hover:bg-emerald-600 text-white font-black text-xs uppercase rounded-xl shadow-sm active:scale-95 transition"><i class="fa-solid fa-cloud-arrow-up mr-1"></i> Simpan Absensi ke Database</button></form><div><p class="text-[10px] font-black uppercase tracking-wider text-gray-600 mb-2 px-0.5">Riwayat Absensi Guru (${riwayat.length})</p>${riwayatHtml}</div></div>`;
+        function ekstrakTanggalDariMateriAbsensi(materiStr) {
+            const match = String(materiStr || '').match(/\((\d{2}\/\d{2}\/\d{4})\)/);
+            if (!match || !match[1]) return '';
+            const parts = match[1].split('/');
+            return `${parts[2]}-${parts[1]}-${parts[0]}`;
         }
 
-        function toggleKetTidakHadir(show) { document.getElementById('abs-guru-ket-wrap')?.classList.toggle('hidden', !show); }
+        function hitungRekapTahunanGuru() {
+            const guruList = getDaftarGuru();
+            const riwayat = getRiwayatAbsensiGuru();
 
-        async function simpanAbsensiGuru(e) {
-            e.preventDefault();
-            const btn = document.getElementById('btn-simpan-abs-guru'), originalText = btn.innerHTML;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
-            const tgl = document.getElementById('abs-guru-tgl').value, nama = document.getElementById('abs-guru-nama').value;
-            const status = document.querySelector('input[name="abs-guru-status"]:checked')?.value || 'HADIR';
-            const ketInput = document.getElementById('abs-guru-ket')?.value.trim() || '';
-            if (!nama || !tgl) { showToast("Pilih nama guru dan tanggal!", "fa-warning", "text-red-500"); btn.innerHTML = originalText; return; }
+            return guruList.map((g, idx) => {
+                const namaGuru = String(g.nama || '').trim();
+                const recordsGuru = riwayat.filter(r => String(r.nama || '').trim().toLowerCase() === namaGuru.toLowerCase());
+                const jumlahHadir = recordsGuru.filter(r => String(r.skor || '').toUpperCase() === 'HADIR').length;
+                const jumlahTidakMasuk = recordsGuru.filter(r => String(r.skor || '').toUpperCase() !== 'HADIR').length;
+                const totalPertemuan = jumlahHadir + jumlahTidakMasuk;
+                const persenHadir = totalPertemuan > 0 ? Math.round((jumlahHadir / totalPertemuan) * 100) : 0;
+
+                return {
+                    no: idx + 1,
+                    nama: namaGuru,
+                    jumlahHadir,
+                    jumlahTidakMasuk,
+                    totalPertemuan,
+                    persenHadir
+                };
+            });
+        }
+
+        function openAbsensiGuruModal(activeTab = 'harian', selectedDate = null) {
+            const todayIso = new Date().toISOString().split('T')[0];
+            const tglAktif = selectedDate || document.getElementById('abs-guru-tgl')?.value || todayIso;
+
+            currentModalState = { type: 'absensi_guru', tab: activeTab, tgl: tglAktif };
+            setupModalUI("Absensi Guru", "Kehadiran Harian & Rekap Akhir Tahun", false, false, true);
+
+            const tabsArea = document.getElementById('modal-tabs-area');
+            tabsArea.innerHTML = `
+                <button onclick="openAbsensiGuruModal('harian', document.getElementById('abs-guru-tgl')?.value || '${tglAktif}')" class="tab-btn flex-1 py-2 rounded-xl text-[10px] font-black uppercase border-2 ${activeTab === 'harian' ? 'active' : 'border-gray-200 text-gray-500'}">
+                    <i class="fa-solid fa-calendar-day mr-1"></i> Absensi Harian
+                </button>
+                <button onclick="openAbsensiGuruModal('rekap', document.getElementById('abs-guru-tgl')?.value || '${tglAktif}')" class="tab-btn flex-1 py-2 rounded-xl text-[10px] font-black uppercase border-2 ${activeTab === 'rekap' ? 'active' : 'border-gray-200 text-gray-500'}">
+                    <i class="fa-solid fa-chart-simple mr-1"></i> Rekap Akhir Tahun
+                </button>
+            `;
+
+            if (activeTab === 'rekap') {
+                renderTabRekapAbsensiGuru();
+                return;
+            }
+
+            const guruList = getDaftarGuru();
+            const riwayat = getRiwayatAbsensiGuru();
+            const parts = tglAktif.split('-');
+            const formatTgl = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : tglAktif;
+
+            const barisGuruHtml = guruList.length
+                ? guruList.map(g => {
+                    const namaGuru = String(g.nama || '').trim();
+                    const namaAman = namaGuru.replace(/'/g, "\\'");
+                    const catatanHariIni = riwayat.find(r =>
+                        String(r.nama || '').trim().toLowerCase() === namaGuru.toLowerCase() &&
+                        (ekstrakTanggalDariMateriAbsensi(r.materi) === tglAktif || String(r.materi || '').includes(`(${formatTgl})`))
+                    );
+
+                    let statusBadge = `<span class="px-2 py-0.5 rounded-md text-[9px] font-black uppercase bg-gray-100 text-gray-500">Belum</span>`;
+                    if (catatanHariIni) {
+                        const isHadir = String(catatanHariIni.skor || '').toUpperCase() === 'HADIR';
+                        statusBadge = isHadir
+                            ? `<span class="px-2 py-0.5 rounded-md text-[9px] font-black uppercase bg-emerald-100 text-emerald-700">Hadir</span>`
+                            : `<span class="px-2 py-0.5 rounded-md text-[9px] font-black uppercase bg-red-100 text-red-700">Tidak Masuk</span>`;
+                    }
+
+                    return `
+                        <div class="p-2.5 rounded-xl border border-gray-200 bg-white flex items-center justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-black text-gray-800 truncate">${namaGuru}</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${statusBadge}
+                                <button type="button" onclick="catatCepatAbsensiGuru('${namaAman}', 'HADIR')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[9px] font-black uppercase transition active:scale-95">
+                                    Hadir
+                                </button>
+                                <button type="button" onclick="catatCepatAbsensiGuru('${namaAman}', 'TIDAK HADIR')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[9px] font-black uppercase transition active:scale-95">
+                                    Izin/Alfa
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('')
+                : `<p class="text-center py-4 text-xs font-bold text-gray-400">Belum ada data guru terdaftar.</p>`;
+
+            const riwayatTanggalIni = riwayat.filter(r =>
+                ekstrakTanggalDariMateriAbsensi(r.materi) === tglAktif || String(r.materi || '').includes(`(${formatTgl})`)
+            );
+
+            const riwayatRingkasHtml = riwayatTanggalIni.length
+                ? `<div class="space-y-1.5 mt-3 pt-3 border-t border-gray-200">
+                    <p class="text-[9px] font-black uppercase tracking-wider text-gray-500">Tercatat Tanggal ${formatTgl} (${riwayatTanggalIni.length})</p>
+                    ${riwayatTanggalIni.map(item => {
+                        const hadir = item.skor === 'HADIR';
+                        return `
+                            <div class="bg-white px-3 py-2 rounded-xl border ${hadir ? 'border-emerald-200' : 'border-red-200'} flex items-center justify-between gap-2">
+                                <p class="text-[11px] font-bold text-gray-700 truncate">${item.nama} • <span class="text-gray-500 font-semibold">${item.materi || item.skor}</span></p>
+                                ${isAdminActive && item.id ? `<button type="button" onclick="hapusAbsensiGuru(${item.id})" class="text-[9px] font-black text-red-500 hover:underline shrink-0">Hapus</button>` : ''}
+                            </div>
+                        `;
+                    }).join('')}
+                </div>`
+                : '';
+
+            document.getElementById('modal-master-content').innerHTML = `
+                <div class="space-y-3">
+                    <!-- ABSENSI HARIAN DI PALING ATAS -->
+                    <div class="bg-white p-3.5 rounded-2xl border border-emerald-200 shadow-sm space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs font-black uppercase text-emerald-800">Absensi Harian Guru</p>
+                            <input type="date" id="abs-guru-tgl" value="${tglAktif}" onchange="openAbsensiGuruModal('harian', this.value)" class="bg-gray-50 border border-gray-200 rounded-xl px-2.5 py-1 text-xs font-bold text-gray-800 outline-none">
+                        </div>
+                        <div class="space-y-1.5">
+                            ${barisGuruHtml}
+                        </div>
+                        ${riwayatRingkasHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        async function catatCepatAbsensiGuru(namaGuru, status) {
+            const tgl = document.getElementById('abs-guru-tgl')?.value || new Date().toISOString().split('T')[0];
+            let ketTambahan = '';
+            if (status === 'TIDAK HADIR') {
+                const inputKet = prompt(`Keterangan tidak masuk untuk ${namaGuru} (Sakit / Izin / Keperluan):`, 'Izin');
+                if (inputKet === null) return;
+                ketTambahan = inputKet.trim() ? ` - ${inputKet.trim()}` : '';
+            }
+
             const formatTgl = tgl.split('-').reverse().join('/');
-            const catatan = status === 'HADIR' ? `Hadir Mengajar (${formatTgl})` : `Tidak Hadir${ketInput ? ' - ' + ketInput : ''} (${formatTgl})`;
+            const catatan = status === 'HADIR'
+                ? `Hadir Mengajar (${formatTgl})`
+                : `Tidak Masuk${ketTambahan} (${formatTgl})`;
+
             try {
-                const res = await fetch(`${WORKER_URL}/add-nilai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nama, kelas: "Absensi Guru", mapel: "Absensi Guru", materi: catatan, skor: status }) });
-                if (res.ok) { showToast(`Absensi ${nama}: ${status}`); await loadData(); openAbsensiGuruModal(); }
-            } catch (err) { showToast("Error Koneksi Worker!", "fa-wifi", "text-red-500"); }
-            finally { if (btn) btn.innerHTML = originalText; }
+                const res = await fetch(`${WORKER_URL}/add-nilai`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nama: namaGuru,
+                        kelas: "Absensi Guru",
+                        mapel: "Absensi Guru",
+                        materi: catatan,
+                        skor: status
+                    })
+                });
+                if (res.ok) {
+                    showToast(`${namaGuru}: ${status === 'HADIR' ? 'Hadir' : 'Tidak Masuk'}`);
+                    await loadData();
+                    openAbsensiGuruModal('harian', tgl);
+                }
+            } catch (err) {
+                showToast("Error Koneksi Worker!", "fa-wifi", "text-red-500");
+            }
+        }
+
+        function renderTabRekapAbsensiGuru() {
+            const rekap = hitungRekapTahunanGuru();
+            const listHtml = rekap.length
+                ? rekap.map(item => `
+                    <div class="p-3 rounded-xl border border-gray-200 bg-white flex items-center justify-between gap-2 shadow-sm">
+                        <div class="min-w-0">
+                            <p class="text-xs font-black text-gray-800 truncate">${item.no}. ${item.nama}</p>
+                            <p class="text-[10px] font-bold text-gray-500 mt-0.5">
+                                Hadir: <span class="text-emerald-700">${item.jumlahHadir}x</span> • Kehadiran: <span class="text-gray-800">${item.persenHadir}%</span>
+                            </p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg text-[9px] font-black uppercase shrink-0 ${item.jumlahTidakMasuk > 0 ? 'bg-red-100 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                            Tidak Masuk: ${item.jumlahTidakMasuk}x
+                        </span>
+                    </div>
+                `).join('')
+                : `<p class="text-center py-6 text-xs font-bold text-gray-400">Belum ada data rekap guru.</p>`;
+
+            document.getElementById('modal-master-content').innerHTML = `
+                <div class="space-y-3">
+                    <div class="bg-white p-3.5 rounded-2xl border border-amber-200 shadow-sm flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-xs font-black uppercase text-gray-800">Rekapan Akhir Tahun</p>
+                            <p class="text-[10px] font-semibold text-gray-500">Akumulasi kehadiran & tidak masuk per guru</p>
+                        </div>
+                        <button type="button" onclick="exportAbsensiGuruExcel()" class="px-3 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-xl text-[10px] font-black uppercase transition active:scale-95 shrink-0">
+                            <i class="fa-solid fa-file-excel mr-1"></i> Download Excel
+                        </button>
+                    </div>
+                    <div class="space-y-2">${listHtml}</div>
+                </div>
+            `;
         }
 
         async function hapusAbsensiGuru(id) {
             if (!confirm('Hapus data absensi guru ini?')) return;
+            const tglAktif = document.getElementById('abs-guru-tgl')?.value || null;
             const res = await fetch(`${WORKER_URL}/delete-data`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tabel: 'nilai', id }) });
-            if (res.ok) { showToast("Absensi dihapus!", "fa-trash", "text-red-500"); await loadData(); openAbsensiGuruModal(); }
+            if (res.ok) { showToast("Absensi dihapus!", "fa-trash", "text-red-500"); await loadData(); openAbsensiGuruModal('harian', tglAktif); }
+        }
+
+        function exportAbsensiGuruExcel() {
+            if (typeof XLSX === 'undefined') {
+                return showToast("Library Excel sedang dimuat, coba lagi!", "fa-spinner", "text-amber-600");
+            }
+            const rekap = hitungRekapTahunanGuru();
+            const riwayat = getRiwayatAbsensiGuru();
+
+            const rekapRows = rekap.map(r => ({
+                "No": r.no,
+                "Nama Guru": r.nama,
+                "Total Hadir": r.jumlahHadir,
+                "Total Tidak Masuk": r.jumlahTidakMasuk,
+                "Total Tercatat": r.totalPertemuan,
+                "Persentase Hadir (%)": r.persenHadir
+            }));
+
+            const riwayatRows = riwayat.map((item, idx) => ({
+                "No": idx + 1,
+                "Nama Guru": item.nama || '',
+                "Status": item.skor || '',
+                "Keterangan & Tanggal": item.materi || ''
+            }));
+
+            const wb = XLSX.utils.book_new();
+            const wsRekap = XLSX.utils.json_to_sheet(rekapRows.length ? rekapRows : [{ "Info": "Belum ada data guru" }]);
+            const wsRiwayat = XLSX.utils.json_to_sheet(riwayatRows.length ? riwayatRows : [{ "Info": "Belum ada riwayat absensi" }]);
+
+            XLSX.utils.book_append_sheet(wb, wsRekap, "Rekap Akhir Tahun Guru");
+            XLSX.utils.book_append_sheet(wb, wsRiwayat, "Riwayat Absensi Guru");
+
+            const tahunIni = new Date().getFullYear();
+            XLSX.writeFile(wb, `Rekap_Absensi_Guru_Akhir_Tahun_${tahunIni}_Nurul_Falah.xlsx`);
+            showToast("Rekap Absensi Guru Diunduh!", "fa-file-excel", "text-emerald-600");
         }
 
         function exportKasExcel() {
@@ -2394,6 +2600,7 @@
                 masterData.kas = Array.isArray(data.kas) ? data.kas : [];
 
                 updateDashboardStats(); updateDropdownKelas(); updateDropdownSantri(); populateGuruSelect('adm-jdw-guru');
+                updateMapelByKelas(document.getElementById('in-nilai-kelas-filter')?.value || "");
                 renderPublicAnnouncements(); updateIzinBadge(); updatePublicIzinDropdowns();
             } catch (e) { updateDashboardStats(); }
         }
@@ -2427,12 +2634,70 @@
             filterSantriByKelasForNilai();
         }
 
+        // =========================================================================
+        // SINKRONISASI OTOMATIS PELAJARAN BERDASARKAN JADWAL KELAS
+        // =========================================================================
+        function getMapelDariJadwalKelas(kelasName) {
+            const daftarStandar = [
+                "Yanbu'a",
+                "Al-Qur'an",
+                "Tajwid",
+                "Fiqih",
+                "Aqidah",
+                "Hafalan Surah",
+                "Hafalan Doa"
+            ];
+
+            if (!kelasName) return daftarStandar;
+
+            const jadwalKelas = (masterData.jadwal || []).filter(j => j.kelas === kelasName);
+            const jadwalDipakai = jadwalKelas.find(j => j.tipe === "Utama") || jadwalKelas[0];
+            if (!jadwalDipakai || !jadwalDipakai.konten) return daftarStandar;
+
+            const hasil = [];
+            jadwalDipakai.konten.split('\n').forEach(baris => {
+                const bersih = baris.trim();
+                if (!bersih || !bersih.includes(':')) return;
+
+                const setelahHari = bersih.replace(/^[^:]+\s*:\s*/, '').trim();
+                if (!setelahHari || /libur/i.test(setelahHari)) return;
+
+                const mapelSaja = setelahHari.split('|')[0].trim();
+                if (mapelSaja && !hasil.some(m => m.toLowerCase() === mapelSaja.toLowerCase())) {
+                    hasil.push(mapelSaja);
+                }
+            });
+
+            return hasil.length > 0 ? hasil : daftarStandar;
+        }
+
+        function updateMapelByKelas(kelasName) {
+            const selectMapel = document.getElementById('in-nilai-mapel');
+            if (!selectMapel) return;
+
+            const nilaiSebelumnya = selectMapel.value;
+            const mapelKelas = getMapelDariJadwalKelas(kelasName);
+
+            let optionsHtml = '<option value="">-- Pilih Pelajaran --</option>';
+            optionsHtml += '<option value="Absensi">Absensi / Izin</option>';
+            optionsHtml += mapelKelas.map(m => `<option value="${m}">${m}</option>`).join('');
+            optionsHtml += '<option value="LAINNYA">➕ Tambah Baru (Ketik)...</option>';
+
+            selectMapel.innerHTML = optionsHtml;
+
+            if (nilaiSebelumnya && Array.from(selectMapel.options).some(opt => opt.value === nilaiSebelumnya)) {
+                selectMapel.value = nilaiSebelumnya;
+            }
+            cekMapelLainnya(selectMapel.value);
+        }
+
         function filterSantriByKelasForNilai() {
             const selectedKelas = document.getElementById('in-nilai-kelas-filter')?.value || "", elNilai = document.getElementById('in-nilai-nama');
             if (!elNilai) return;
             let activeSantri = (masterData.santri || []).filter(s => s.status === 'Aktif');
             if (selectedKelas) activeSantri = activeSantri.filter(s => s.kelas === selectedKelas);
             elNilai.innerHTML = '<option value="">-- Pilih Nama Santri --</option>' + activeSantri.sort((a,b) => (a.nama || "").localeCompare(b.nama || "")).map(s => `<option value="${s.nama}" data-kelas="${s.kelas}">${selectedKelas ? s.nama : s.nama + ' (' + s.kelas + ')'}</option>`).join('');
+            updateMapelByKelas(selectedKelas);
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -2442,7 +2707,8 @@
             const elHadits = document.getElementById('teks-hadits-harian');
             if (elHadits) { elHadits.style.transition = "opacity 0.35s ease-in-out"; indeksMutiaraSaatIni = Math.floor(Math.random() * daftarMutiara.length); elHadits.innerText = daftarMutiara[indeksMutiaraSaatIni]; }
             setInterval(gantiMutiaraOtomatis, 6000);
-            cekSkorAngka(document.getElementById('in-nilai-skor')?.value || 'L+');
+            cekMapelLainnya(document.getElementById('in-nilai-mapel')?.value || '');
+            cekSkorAngka(document.getElementById('in-nilai-skor')?.value || 'L');
 
             const urlParams = new URLSearchParams(window.location.search);
             const isInstallParam = urlParams.get('install') === '1' || window.location.hash === '#install';
@@ -2514,7 +2780,11 @@
             ['form-santri','form-pengurus','form-kelas','form-spp','form-guru-hari-ini','form-jadwal','form-nilai','form-pengumuman','form-kebutuhan','form-notif-spp','form-kas'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
             document.getElementById('form-' + val)?.classList.remove('hidden');
             if (val === 'jadwal') populateGuruSelect('adm-jdw-guru');
-            if (val === 'nilai') cekSkorAngka(document.getElementById('in-nilai-skor')?.value || 'L+');
+            if (val === 'nilai') {
+                updateMapelByKelas(document.getElementById('in-nilai-kelas-filter')?.value || "");
+                cekMapelLainnya(document.getElementById('in-nilai-mapel')?.value || '');
+                cekSkorAngka(document.getElementById('in-nilai-skor')?.value || 'L');
+            }
             document.getElementById('btn-submit-admin').innerHTML = val === 'guru-hari-ini' ? '<i class="fa-solid fa-chalkboard-user mr-1"></i> Lihat Jadwal Guru Hari Ini' : 'Simpan / Publikasikan';
         }
 
@@ -2523,7 +2793,7 @@
             document.getElementById('edit-nilai-indicator')?.classList.add('hidden');
             document.getElementById('admin-main-form')?.reset();
             cekMapelLainnya('');
-            cekSkorAngka('L+');
+            cekSkorAngka('L');
             changeAdminForm();
         }
 
@@ -2550,15 +2820,19 @@
                 if (mapelVal === 'LAINNYA') {
                     mapelVal = document.getElementById('in-nilai-mapel-input').value.trim();
                 }
-                let skorVal = document.getElementById('in-nilai-skor').value;
-                if (skorVal === 'ANGKA') {
+                const isEkskul = /ekstrakurikuler|ekskul/i.test(mapelVal || '');
+                let skorVal = isEkskul ? "KEGIATAN" : document.getElementById('in-nilai-skor').value;
+                if (!isEkskul && skorVal === 'ANGKA') {
                     skorVal = document.getElementById('in-nilai-skor-angka').value;
                 }
                 const tglVal = document.getElementById('in-nilai-tgl').value;
                 const formatTgl = tglVal ? ` (${tglVal.split('-').reverse().join('/')})` : "";
 
                 let materiFinal = "";
-                if (mapelVal === 'Absensi' || skorVal === 'IJIN' || skorVal === 'ALFA') {
+                if (isEkskul) {
+                    const ketKegiatan = document.getElementById('in-nilai-materi-manual')?.value.trim() || "Kegiatan Ekstrakurikuler Jumat";
+                    materiFinal = `${ketKegiatan}${formatTgl}`;
+                } else if (mapelVal === 'Absensi' || skorVal === 'IJIN' || skorVal === 'ALFA') {
                     const manualKet = document.getElementById('in-nilai-materi-manual').value.trim() || "Tidak Mengikuti Pelajaran";
                     materiFinal = `${manualKet}${formatTgl}`;
                 } else if (mapelVal === "Al-Qur'an") {
@@ -2749,7 +3023,8 @@
             const rec = (masterData.nilai || []).filter(n =>
                 (n.nama || "").trim().toLowerCase() === nama.trim().toLowerCase() &&
                 n.mapel !== 'Absensi Guru' &&
-                n.mapel !== 'Antrean Izin'
+                n.mapel !== 'Antrean Izin' &&
+                !/ekstrakurikuler|ekskul/i.test(n.mapel || '')
             );
             document.getElementById('modal-master-content').innerHTML = rec.length
                 ? '<div class="space-y-2">' + rec.map(r => {
@@ -2777,16 +3052,44 @@
         let indeksMutiaraSaatIni = 0;
         function gantiMutiaraOtomatis() { const el = document.getElementById('teks-hadits-harian'); if (el) { el.style.opacity = 0; setTimeout(() => { indeksMutiaraSaatIni = (indeksMutiaraSaatIni + 1) % daftarMutiara.length; el.innerText = daftarMutiara[indeksMutiaraSaatIni]; el.style.opacity = 1; }, 350); } }
         function cekMapelLainnya(v) {
-            document.getElementById('in-nilai-mapel-input')?.classList.toggle('hidden', v !== 'LAINNYA');
+            const isLainnya = v === 'LAINNYA';
             const isAbsensi = v === 'Absensi';
+            const isEkskul = /ekstrakurikuler|ekskul/i.test(v || '');
             const isQuran = v === "Al-Qur'an";
-            document.getElementById('mode-materi-otomatis')?.classList.toggle('hidden', isAbsensi || isQuran);
-            document.getElementById('mode-materi-alquran')?.classList.toggle('hidden', !isQuran);
-            document.getElementById('in-nilai-materi-manual')?.classList.toggle('hidden', !isAbsensi);
+
+            document.getElementById('in-nilai-mapel-input')?.classList.toggle('hidden', !isLainnya);
+            document.getElementById('mode-materi-otomatis')?.classList.toggle('hidden', isAbsensi || isEkskul || isQuran);
+            document.getElementById('mode-materi-alquran')?.classList.toggle('hidden', isAbsensi || isEkskul || !isQuran);
+            document.getElementById('in-nilai-materi-manual')?.classList.toggle('hidden', !(isAbsensi || isEkskul));
+
+            const skorSelect = document.getElementById('in-nilai-skor');
+            const skorAngkaInput = document.getElementById('in-nilai-skor-angka');
+            const infoBadge = document.getElementById('info-warna-skor');
+
+            if (skorSelect) {
+                skorSelect.classList.toggle('hidden', isEkskul);
+                skorSelect.disabled = isEkskul;
+            }
+            if (skorAngkaInput && isEkskul) {
+                skorAngkaInput.classList.add('hidden');
+                skorAngkaInput.value = '';
+            }
+            if (infoBadge) {
+                infoBadge.classList.remove('hidden');
+                if (isEkskul) {
+                    infoBadge.className = 'text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg inline-block bg-gray-200 text-gray-600';
+                    infoBadge.innerText = 'Ekstrakurikuler tidak diberi nilai';
+                } else {
+                    cekSkorAngka(skorSelect?.value || 'L');
+                }
+            }
         }
         function cekSkorAngka(v) {
-            document.getElementById('in-nilai-skor-angka')?.classList.toggle('hidden', v !== 'ANGKA');
             const mapelVal = document.getElementById('in-nilai-mapel')?.value || '';
+            const isEkskul = /ekstrakurikuler|ekskul/i.test(mapelVal);
+            if (isEkskul) return;
+
+            document.getElementById('in-nilai-skor-angka')?.classList.toggle('hidden', v !== 'ANGKA');
             const isIzinAlfa = v === 'IJIN' || v === 'ALFA' || mapelVal === 'Absensi';
             const isQuran = mapelVal === "Al-Qur'an";
             document.getElementById('mode-materi-otomatis')?.classList.toggle('hidden', isIzinAlfa || isQuran);
