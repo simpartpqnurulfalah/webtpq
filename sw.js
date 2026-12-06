@@ -1,14 +1,33 @@
-const CACHE_NAME = 'madin-nf-v1';
+const CACHE_NAME = 'madin-nf-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './tahlil.json',
+  './doa-keseharian.json',
+  './doa-tolak-bala.json',
+  './doa-perjalanan.json',
+  './doa-waktu-tertentu.json',
+  './doa-pernikahan-rumah-tangga.json',
+  './doa-wudhu.json',
+  './doa-baca-al-quran.json',
+  './doa-haji-umrah.json',
+  './doa-rezeki.json',
+  './doa-kesehatan.json',
+  './doa-ilmu.json',
+  './doa-kualitas-diri.json',
+  './doa-hamil-persalinan.json',
+  './doa-para-nabi-di-al-quran.json',
+  './doa-shalat.json',
+  './doa-kematian.json'
 ];
 
-// 1. Install: simpan file dasar agar lolos syarat PWA
+// 1. Install: simpan file dasar & seluruh dataset JSON untuk mode offline
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(ASSETS_TO_CACHE.map((url) => cache.add(url)))
+    )
   );
   self.skipWaiting();
 });
@@ -27,9 +46,8 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// 3. Fetch: Network-First (data selalu terbaru, tetap aman untuk API Worker)
+// 3. Fetch: Network-First dengan fallback ke Cache (aman untuk offline & JSON)
 self.addEventListener('fetch', (event) => {
-  // Jangan ganggu request POST/PUT/DELETE atau API Cloudflare Worker
   if (
     event.request.method !== 'GET' ||
     event.request.url.includes('workers.dev') ||
@@ -41,8 +59,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        // Simpan salinan terbaru jika respons valid
-        if (response && response.status === 200 && response.type === 'basic') {
+        if (response && response.status === 200 && (response.type === 'basic' || response.type === 'cors')) {
           const responseClone = response.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, responseClone);
