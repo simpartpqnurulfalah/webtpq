@@ -823,6 +823,9 @@
                 </div>
 
                 <div class="flex items-center gap-1.5 lg:gap-2.5 shrink-0">
+                    <span id="status-koneksi-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-black uppercase bg-emerald-900/40 text-emerald-100 border border-white/15">
+                        <i class="fa-solid fa-wifi text-[8px]"></i> Online
+                    </span>
                     <button onclick="toggleQuickSearch()" title="Cari Santri" class="w-9 h-9 lg:w-11 lg:h-11 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center text-white text-xs lg:text-sm transition active:scale-95">
                         <i class="fa-solid fa-magnifying-glass"></i>
                     </button>
@@ -847,6 +850,22 @@
 
         <!-- TAB PANEL: BERANDA DASHBOARD UTAMA -->
         <div id="tab-panel" class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3.5 lg:py-6 space-y-4 lg:space-y-6">
+
+            <!-- BANNER ANTREAN OFFLINE -->
+            <div id="banner-antrean-offline" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-black text-amber-950 truncate">Data Offline Menunggu Dikirim (<span id="jumlah-antrean-offline">0</span>)</p>
+                        <p class="text-[10px] font-semibold text-amber-800 truncate">Tersimpan aman di HP, otomatis terkirim saat jaringan kembali ada.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="sinkronkanAntreanOffline(true)" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 text-[10px] font-black uppercase shrink-0 active:scale-95 transition">
+                    Kirim
+                </button>
+            </div>
 
             <!-- HERO BANNER RINGKAS + JAM ANALOG BERLOGO MADRASAH + DEKORASI MASJID ISLAMI -->
             <div class="madrasah-hero-banner rounded-[22px] lg:rounded-[28px] p-4 sm:p-5 lg:p-7 text-white shadow-md border border-emerald-400/30">
@@ -1179,14 +1198,19 @@
 
         <!-- TAB ADMIN -->
         <div id="tab-admin" class="hidden max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-            <div class="flex items-center gap-3 mb-2">
-                <div class="w-10 h-10 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center">
-                    <i class="fa-solid fa-layer-group"></i>
+            <div class="flex items-center justify-between gap-3 mb-2">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-black italic uppercase text-gray-800 leading-tight">Admin & Pengurus</h2>
+                        <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Input Data & Informasi</p>
+                    </div>
                 </div>
-                <div>
-                    <h2 class="text-lg font-black italic uppercase text-gray-800 leading-tight">Admin & Pengurus</h2>
-                    <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Input Data & Informasi</p>
-                </div>
+                <span id="admin-offline-status" class="px-2.5 py-1 rounded-full text-[9px] font-black uppercase bg-emerald-100 text-emerald-800">
+                    <i class="fa-solid fa-wifi mr-1"></i> Online
+                </span>
             </div>
 
             <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-sm border border-gray-200">
@@ -1373,7 +1397,9 @@
                             <option value="LAINNYA">➕ Tambah Baru (Ketik)...</option>
                         </select>
                         <input type="text" id="in-nilai-mapel-input" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Ketik nama pelajaran...">
-                        <div id="mode-materi-otomatis" class="grid grid-cols-2 gap-2">
+
+                        <!-- KHUSUS YANBU'A: TINGKAT JILID & HALAMAN -->
+                        <div id="mode-materi-otomatis" class="grid grid-cols-2 gap-2 hidden">
                             <select id="in-nilai-tingkat" class="input-box-light w-full p-2.5 text-xs font-bold">
                                 <option value="JILID PEMULA">JILID PEMULA</option>
                                 <option value="JILID 1">JILID 1</option>
@@ -1389,14 +1415,20 @@
                                 <script>for(let i=1;i<=150;i++) document.write('<option value="'+i+'">Hal '+i+'</option>');</script>
                             </select>
                         </div>
+
+                        <!-- KHUSUS AL-QUR'AN: JUZ & AYAT -->
                         <div id="mode-materi-alquran" class="grid grid-cols-2 gap-2 hidden">
                             <select id="in-nilai-juz" class="input-box-light w-full p-2.5 text-xs font-bold">
                                 <script>for(let i=1;i<=30;i++) document.write('<option value="Juz '+i+'">Juz '+i+'</option>');</script>
                             </select>
                             <input type="number" id="in-nilai-ayat" class="input-box-light w-full p-2.5 text-xs font-bold" placeholder="Ayat">
                         </div>
-                        <input type="text" id="in-nilai-materi-manual" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Keterangan izin / kegiatan...">
-                        <div class="space-y-1.5">
+
+                        <!-- MATERI MANUAL (UNTUK PELAJARAN NON-YANBU'A / IZIN / KEGIATAN) -->
+                        <input type="text" id="in-nilai-materi-manual" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Ketik materi / bab / judul pelajaran...">
+
+                        <!-- SKOR / NILAI (YANBU'A & AL-QUR'AN) -->
+                        <div id="wrap-skor-pilihan" class="space-y-1.5">
                             <select id="in-nilai-skor" class="w-full p-3 text-sm font-black rounded-xl border transition outline-none bg-green-50 text-green-700 border-green-300" onchange="cekSkorAngka(this.value)">
                                 <option value="L" class="bg-white text-green-700 font-bold">L (Lancar)</option>
                                 <option value="L+" class="bg-white text-emerald-700 font-bold">L+ (Lancar Sekali)</option>
@@ -1409,7 +1441,7 @@
                                 L : Lancar
                             </p>
                         </div>
-                        <input type="number" id="in-nilai-skor-angka" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Nilai Angka">
+                        <input type="number" id="in-nilai-skor-angka" min="0" max="100" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Nilai Angka (Contoh: 85)">
                     </div>
 
                     <div id="form-kas" class="space-y-4 pt-2 border-t border-gray-100 hidden">
@@ -1525,6 +1557,9 @@
     <!-- SCRIPTS -->
     <script>
         const WORKER_URL = 'https://web-tpq.simpartpqnurulfalah.workers.dev';
+        const CACHE_DATA_KEY = 'tpq_master_data_cache_v1';
+        const OFFLINE_NILAI_KEY = 'tpq_antrean_nilai_offline_v1';
+
         let currentUserRole = 'guest';
         let isAdminActive = false;
         let currentModalState = {};
@@ -1552,6 +1587,119 @@
             "Sarpras": [],
             "Bendahara": []
         };
+
+        // =========================================================================
+        // MODE OFFLINE & ANTREAN INPUT NILAI
+        // =========================================================================
+        function getAntreanNilaiOffline() {
+            try {
+                const raw = localStorage.getItem(OFFLINE_NILAI_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function simpanAntreanNilaiOffline(itemPayload) {
+            const antrean = getAntreanNilaiOffline();
+            const itemWithMeta = {
+                ...itemPayload,
+                offlineId: 'OFF-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                savedAt: new Date().toISOString()
+            };
+            antrean.push(itemWithMeta);
+            localStorage.setItem(OFFLINE_NILAI_KEY, JSON.stringify(antrean));
+            updateOfflineUIStatus();
+            return itemWithMeta;
+        }
+
+        function updateOfflineUIStatus() {
+            const isOnline = navigator.onLine;
+            const antrean = getAntreanNilaiOffline();
+
+            const headerBadge = document.getElementById('status-koneksi-badge');
+            if (headerBadge) {
+                headerBadge.innerHTML = isOnline
+                    ? '<i class="fa-solid fa-wifi text-[8px]"></i> Online'
+                    : '<i class="fa-solid fa-plane text-[8px]"></i> Offline';
+                headerBadge.className = isOnline
+                    ? 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-black uppercase bg-emerald-900/40 text-emerald-100 border border-white/15'
+                    : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-black uppercase bg-amber-400 text-emerald-950 border border-amber-300';
+            }
+
+            const adminStatus = document.getElementById('admin-offline-status');
+            if (adminStatus) {
+                adminStatus.innerHTML = isOnline
+                    ? '<i class="fa-solid fa-wifi mr-1"></i> Online'
+                    : '<i class="fa-solid fa-triangle-exclamation mr-1"></i> Mode Offline (Simpan Lokal)';
+                adminStatus.className = isOnline
+                    ? 'px-2.5 py-1 rounded-full text-[9px] font-black uppercase bg-emerald-100 text-emerald-800'
+                    : 'px-2.5 py-1 rounded-full text-[9px] font-black uppercase bg-amber-100 text-amber-900 border border-amber-300';
+            }
+
+            const banner = document.getElementById('banner-antrean-offline');
+            const countEl = document.getElementById('jumlah-antrean-offline');
+            if (banner && countEl) {
+                countEl.innerText = antrean.length;
+                banner.classList.toggle('hidden', antrean.length === 0);
+            }
+        }
+
+        let isSyncingOffline = false;
+        async function sinkronkanAntreanOffline(manual = false) {
+            if (isSyncingOffline) return;
+            const antrean = getAntreanNilaiOffline();
+            if (!antrean.length) {
+                updateOfflineUIStatus();
+                return;
+            }
+            if (!navigator.onLine) {
+                if (manual) showToast("Masih offline, data tetap aman tersimpan!", "fa-wifi", "text-amber-600");
+                updateOfflineUIStatus();
+                return;
+            }
+
+            isSyncingOffline = true;
+            const sisaAntrean = [];
+            let berhasilKirim = 0;
+
+            for (const item of antrean) {
+                try {
+                    const { offlineId, savedAt, ...payloadBersih } = item;
+                    const res = await fetch(WORKER_URL + '/add-nilai', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payloadBersih)
+                    });
+                    if (res.ok) {
+                        berhasilKirim++;
+                    } else {
+                        sisaAntrean.push(item);
+                    }
+                } catch (err) {
+                    sisaAntrean.push(item);
+                }
+            }
+
+            localStorage.setItem(OFFLINE_NILAI_KEY, JSON.stringify(sisaAntrean));
+            isSyncingOffline = false;
+            updateOfflineUIStatus();
+
+            if (berhasilKirim > 0) {
+                showToast(`${berhasilKirim} nilai offline berhasil dikirim!`, "fa-cloud-arrow-up", "text-emerald-600");
+                await loadData();
+            }
+        }
+
+        window.addEventListener('online', () => {
+            updateOfflineUIStatus();
+            sinkronkanAntreanOffline(false);
+        });
+        window.addEventListener('offline', () => {
+            updateOfflineUIStatus();
+            showToast("Mode Offline aktif, input nilai tetap jalan!", "fa-wifi", "text-amber-600");
+        });
 
         // =========================================================================
         // TUTUP SPLASH SCREEN KUSTOM SECARA HALUS
@@ -2585,24 +2733,44 @@
             else if (btn) btn.classList.add('hidden');
         }
 
+        function terapkanDataKeState(data) {
+            const renameKelasDisplay = (kName) => (!kName ? kName : ({ 'Kelas A1': "IBDA' A", 'A1': "IBDA' A", 'Kelas A2': "IBDA' B", 'A2': "IBDA' B", 'Kelas B': "ULA", 'B': "ULA", 'Kelas C': "WUSTHO A", 'C': "WUSTHO A", 'Kelas D': "WUSTHO B", 'D': "WUSTHO B", 'Kelas E': "WUSTHO C", 'E': "WUSTHO C" }[kName] || kName));
+            masterData.santri = Array.isArray(data.santri) ? data.santri.map(s => ({...s, kelas: renameKelasDisplay(s.kelas)})) : [];
+            masterData.pengurus = Array.isArray(data.pengurus) ? data.pengurus : [];
+            masterData.pengumuman = Array.isArray(data.pengumuman) ? data.pengumuman : [];
+            masterData.kebutuhan = Array.isArray(data.kebutuhan) ? data.kebutuhan : [];
+            masterData.kelas = Array.isArray(data.kelas) ? data.kelas.map(k => ({...k, nama: renameKelasDisplay(k.nama)})) : [];
+            masterData.spp = Array.isArray(data.spp) ? data.spp : [];
+            masterData.jadwal = Array.isArray(data.jadwal) ? data.jadwal.map(j => ({...j, kelas: renameKelasDisplay(j.kelas)})) : [];
+            masterData.nilai = Array.isArray(data.nilai) ? data.nilai.map(n => ({...n, kelas: renameKelasDisplay(n.kelas)})) : [];
+            masterData.kas = Array.isArray(data.kas) ? data.kas : [];
+
+            updateDashboardStats(); updateDropdownKelas(); updateDropdownSantri(); populateGuruSelect('adm-jdw-guru');
+            updateMapelByKelas(document.getElementById('in-nilai-kelas-filter')?.value || "");
+            renderPublicAnnouncements(); updateIzinBadge(); updatePublicIzinDropdowns();
+            updateOfflineUIStatus();
+        }
+
         async function loadData() {
             try {
-                const data = await (await fetch(`${WORKER_URL}/get-data`)).json();
-                const renameKelasDisplay = (kName) => (!kName ? kName : ({ 'Kelas A1': "IBDA' A", 'A1': "IBDA' A", 'Kelas A2': "IBDA' B", 'A2': "IBDA' B", 'Kelas B': "ULA", 'B': "ULA", 'Kelas C': "WUSTHO A", 'C': "WUSTHO A", 'Kelas D': "WUSTHO B", 'D': "WUSTHO B", 'Kelas E': "WUSTHO C", 'E': "WUSTHO C" }[kName] || kName));
-                masterData.santri = Array.isArray(data.santri) ? data.santri.map(s => ({...s, kelas: renameKelasDisplay(s.kelas)})) : [];
-                masterData.pengurus = Array.isArray(data.pengurus) ? data.pengurus : [];
-                masterData.pengumuman = Array.isArray(data.pengumuman) ? data.pengumuman : [];
-                masterData.kebutuhan = Array.isArray(data.kebutuhan) ? data.kebutuhan : [];
-                masterData.kelas = Array.isArray(data.kelas) ? data.kelas.map(k => ({...k, nama: renameKelasDisplay(k.nama)})) : [];
-                masterData.spp = Array.isArray(data.spp) ? data.spp : [];
-                masterData.jadwal = Array.isArray(data.jadwal) ? data.jadwal.map(j => ({...j, kelas: renameKelasDisplay(j.kelas)})) : [];
-                masterData.nilai = Array.isArray(data.nilai) ? data.nilai.map(n => ({...n, kelas: renameKelasDisplay(n.kelas)})) : [];
-                masterData.kas = Array.isArray(data.kas) ? data.kas : [];
-
-                updateDashboardStats(); updateDropdownKelas(); updateDropdownSantri(); populateGuruSelect('adm-jdw-guru');
-                updateMapelByKelas(document.getElementById('in-nilai-kelas-filter')?.value || "");
-                renderPublicAnnouncements(); updateIzinBadge(); updatePublicIzinDropdowns();
-            } catch (e) { updateDashboardStats(); }
+                const res = await fetch(`${WORKER_URL}/get-data`);
+                const data = await res.json();
+                try { localStorage.setItem(CACHE_DATA_KEY, JSON.stringify(data)); } catch (err) {}
+                terapkanDataKeState(data);
+                if (navigator.onLine && getAntreanNilaiOffline().length > 0) {
+                    sinkronkanAntreanOffline(false);
+                }
+            } catch (e) {
+                try {
+                    const cached = localStorage.getItem(CACHE_DATA_KEY);
+                    if (cached) {
+                        terapkanDataKeState(JSON.parse(cached));
+                        return;
+                    }
+                } catch (err) {}
+                updateDashboardStats();
+                updateOfflineUIStatus();
+            }
         }
 
         function updateDropdownKelas() {
@@ -2702,8 +2870,9 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             buildClockTicks(); updateHeroClockAndSchedule(); setInterval(updateHeroClockAndSchedule, 1000);
-            initMatrix(); cekEventMendatang();
+            initMatrix(); cekEventMendatang(); updateOfflineUIStatus();
             if (document.getElementById('pub-izin-tgl')) document.getElementById('pub-izin-tgl').value = new Date().toISOString().split('T')[0];
+            if (document.getElementById('in-nilai-tgl')) document.getElementById('in-nilai-tgl').value = new Date().toISOString().split('T')[0];
             const elHadits = document.getElementById('teks-hadits-harian');
             if (elHadits) { elHadits.style.transition = "opacity 0.35s ease-in-out"; indeksMutiaraSaatIni = Math.floor(Math.random() * daftarMutiara.length); elHadits.innerText = daftarMutiara[indeksMutiaraSaatIni]; }
             setInterval(gantiMutiaraOtomatis, 6000);
@@ -2752,7 +2921,7 @@
             if (btnKas) { btnKas.classList.remove('hidden'); btnKas.classList.add('flex'); }
             if (btnAbsGuru) { btnAbsGuru.classList.remove('hidden'); btnAbsGuru.classList.add('flex'); }
             document.getElementById('internal-content-locked').classList.add('hidden'); document.getElementById('internal-content-open').classList.remove('hidden');
-            changeAdminForm(); showPhase('phase-dashboard'); switchTab('panel'); renderPublicAnnouncements(); updateIzinBadge();
+            changeAdminForm(); showPhase('phase-dashboard'); switchTab('panel'); renderPublicAnnouncements(); updateIzinBadge(); updateOfflineUIStatus();
             if (!isReload) setTimeout(() => sapaPengguna(currentUserRole), 500);
         }
 
@@ -2792,6 +2961,7 @@
             if (document.getElementById('edit-nilai-id')) document.getElementById('edit-nilai-id').value = '';
             document.getElementById('edit-nilai-indicator')?.classList.add('hidden');
             document.getElementById('admin-main-form')?.reset();
+            if (document.getElementById('in-nilai-tgl')) document.getElementById('in-nilai-tgl').value = new Date().toISOString().split('T')[0];
             cekMapelLainnya('');
             cekSkorAngka('L');
             changeAdminForm();
@@ -2820,32 +2990,64 @@
                 if (mapelVal === 'LAINNYA') {
                     mapelVal = document.getElementById('in-nilai-mapel-input').value.trim();
                 }
+
+                const isYanbua = /^yanbu/i.test(mapelVal || '');
+                const isQuran = mapelVal === "Al-Qur'an";
+                const isAbsensi = mapelVal === 'Absensi';
                 const isEkskul = /ekstrakurikuler|ekskul/i.test(mapelVal || '');
-                let skorVal = isEkskul ? "KEGIATAN" : document.getElementById('in-nilai-skor').value;
-                if (!isEkskul && skorVal === 'ANGKA') {
-                    skorVal = document.getElementById('in-nilai-skor-angka').value;
-                }
+                const isMapelUmum = !isYanbua && !isQuran && !isAbsensi && !isEkskul;
+
                 const tglVal = document.getElementById('in-nilai-tgl').value;
                 const formatTgl = tglVal ? ` (${tglVal.split('-').reverse().join('/')})` : "";
 
+                let skorVal = "L";
                 let materiFinal = "";
+
                 if (isEkskul) {
+                    skorVal = "KEGIATAN";
                     const ketKegiatan = document.getElementById('in-nilai-materi-manual')?.value.trim() || "Kegiatan Ekstrakurikuler Jumat";
                     materiFinal = `${ketKegiatan}${formatTgl}`;
-                } else if (mapelVal === 'Absensi' || skorVal === 'IJIN' || skorVal === 'ALFA') {
+                } else if (isAbsensi) {
+                    skorVal = document.getElementById('in-nilai-skor').value;
+                    if (skorVal === 'ANGKA') skorVal = document.getElementById('in-nilai-skor-angka').value;
                     const manualKet = document.getElementById('in-nilai-materi-manual').value.trim() || "Tidak Mengikuti Pelajaran";
                     materiFinal = `${manualKet}${formatTgl}`;
-                } else if (mapelVal === "Al-Qur'an") {
+                } else if (isQuran) {
+                    skorVal = document.getElementById('in-nilai-skor').value;
+                    if (skorVal === 'ANGKA') skorVal = document.getElementById('in-nilai-skor-angka').value;
                     const juzVal = document.getElementById('in-nilai-juz').value;
                     const ayatVal = document.getElementById('in-nilai-ayat').value;
                     materiFinal = `${juzVal}${ayatVal ? ' Ayat ' + ayatVal : ''}${formatTgl}`;
-                } else {
+                } else if (isYanbua) {
+                    skorVal = document.getElementById('in-nilai-skor').value;
+                    if (skorVal === 'ANGKA') skorVal = document.getElementById('in-nilai-skor-angka').value;
                     const tingkatVal = document.getElementById('in-nilai-tingkat').value;
                     const halVal = document.getElementById('in-nilai-halaman').value;
                     materiFinal = `${tingkatVal} ${halVal}${formatTgl}`;
+                } else if (isMapelUmum) {
+                    const nilaiAngka = (document.getElementById('in-nilai-skor-angka')?.value || '').trim();
+                    skorVal = nilaiAngka || '0';
+                    const manualKet = document.getElementById('in-nilai-materi-manual').value.trim() || "Materi Pelajaran";
+                    materiFinal = `${manualKet}${formatTgl}`;
                 }
 
                 editNilaiId = document.getElementById('edit-nilai-id')?.value || '';
+                payload = { nama: sel.value, kelas: kelasVal, mapel: mapelVal, materi: materiFinal, skor: skorVal };
+
+                if (!navigator.onLine) {
+                    simpanAntreanNilaiOffline(payload);
+                    masterData.nilai.push({ id: Date.now(), ...payload, _offline: true });
+                    try {
+                        const cachedRaw = localStorage.getItem(CACHE_DATA_KEY);
+                        const cachedObj = cachedRaw ? JSON.parse(cachedRaw) : {};
+                        cachedObj.nilai = masterData.nilai;
+                        localStorage.setItem(CACHE_DATA_KEY, JSON.stringify(cachedObj));
+                    } catch (err) {}
+                    showToast("Disimpan Offline (Menunggu Jaringan)!", "fa-plane", "text-amber-600");
+                    batalEditNilai();
+                    return;
+                }
+
                 if (editNilaiId) {
                     try {
                         await fetch(`${WORKER_URL}/delete-data`, {
@@ -2855,8 +3057,6 @@
                         });
                     } catch (err) {}
                 }
-
-                payload = { nama: sel.value, kelas: kelasVal, mapel: mapelVal, materi: materiFinal, skor: skorVal };
             }
             else if (kat === 'pengumuman') { endpoint = '/add-info'; payload = { judul: document.getElementById('in-judul').value, isi: document.getElementById('in-isi').value, target: 'wali_santri', target_notif: document.getElementById('in-target-notif').value }; }
             else if (kat === 'kebutuhan') { payload = { nama: document.getElementById('input-keb-nama').value, skala: document.getElementById('input-keb-skala').value, keterangan: document.getElementById('input-keb-ket').value }; }
@@ -2894,18 +3094,29 @@
             }
             else if (kat === 'kelas') { payload = { nama: document.getElementById('in-kelas-nama').value, wali: document.getElementById('in-kelas-wali').value }; }
 
-            const res = await fetch(WORKER_URL + endpoint, { method: 'POST', body: JSON.stringify(payload) });
-            if (res.ok) {
-                showToast(editNilaiId ? "Izin / Nilai Berhasil Diproses!" : "Data Berhasil Disimpan!");
+            try {
+                const res = await fetch(WORKER_URL + endpoint, { method: 'POST', body: JSON.stringify(payload) });
+                if (res.ok) {
+                    showToast(editNilaiId ? "Izin / Nilai Berhasil Diproses!" : "Data Berhasil Disimpan!");
+                    if (kat === 'nilai') {
+                        batalEditNilai();
+                    } else {
+                        batalEditPengurus();
+                    }
+                    await loadData();
+
+                    if (editNilaiId) {
+                        switchTab('panel');
+                    }
+                }
+            } catch (err) {
                 if (kat === 'nilai') {
+                    simpanAntreanNilaiOffline(payload);
+                    masterData.nilai.push({ id: Date.now(), ...payload, _offline: true });
+                    showToast("Jaringan terputus, nilai disimpan offline!", "fa-plane", "text-amber-600");
                     batalEditNilai();
                 } else {
-                    batalEditPengurus();
-                }
-                await loadData();
-
-                if (editNilaiId) {
-                    switchTab('panel');
+                    showToast("Gagal mengirim data, cek koneksi internet!", "fa-wifi", "text-red-500");
                 }
             }
         }
@@ -3039,7 +3250,8 @@
                     } else if (skorTeks === 'ALFA' || skorTeks === '0') {
                         badgeClass = 'bg-red-100 text-red-700 border-red-300';
                     }
-                    return `<div class="bg-white p-3 rounded-xl border flex justify-between items-center gap-2"><div><p class="text-[9px] font-black text-emerald-700 uppercase">${r.mapel}</p><p class="text-xs font-bold text-gray-800">${r.materi}</p></div><span class="px-2.5 py-1 rounded-lg border font-black text-[10px] shrink-0 ${badgeClass}">${r.skor}</span></div>`;
+                    const offlineTag = r._offline ? ' <span class="text-[8px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded ml-1">OFFLINE</span>' : '';
+                    return `<div class="bg-white p-3 rounded-xl border flex justify-between items-center gap-2"><div><p class="text-[9px] font-black text-emerald-700 uppercase">${r.mapel}${offlineTag}</p><p class="text-xs font-bold text-gray-800">${r.materi}</p></div><span class="px-2.5 py-1 rounded-lg border font-black text-[10px] shrink-0 ${badgeClass}">${r.skor}</span></div>`;
                 }).join('') + '</div>'
                 : '<p class="text-center py-8 text-xs text-gray-400">Belum ada nilai</p>';
         }
@@ -3051,48 +3263,69 @@
         const daftarMutiara = ['"Sebaik-baik kalian adalah orang yang belajar Al-Qur\'an dan mengajarkannya." (HR. Bukhari)', '"Tuntutlah ilmu dari ayunan hingga liang lahat."'];
         let indeksMutiaraSaatIni = 0;
         function gantiMutiaraOtomatis() { const el = document.getElementById('teks-hadits-harian'); if (el) { el.style.opacity = 0; setTimeout(() => { indeksMutiaraSaatIni = (indeksMutiaraSaatIni + 1) % daftarMutiara.length; el.innerText = daftarMutiara[indeksMutiaraSaatIni]; el.style.opacity = 1; }, 350); } }
+
+        // =========================================================================
+        // LOGIKA INPUT NILAI BERDASARKAN JENIS PELAJARAN
+        // =========================================================================
         function cekMapelLainnya(v) {
             const isLainnya = v === 'LAINNYA';
             const isAbsensi = v === 'Absensi';
             const isEkskul = /ekstrakurikuler|ekskul/i.test(v || '');
             const isQuran = v === "Al-Qur'an";
+            const isYanbua = /^yanbu/i.test(v || '');
+            const isMapelUmum = Boolean(v) && !isLainnya && !isAbsensi && !isEkskul && !isQuran && !isYanbua;
 
             document.getElementById('in-nilai-mapel-input')?.classList.toggle('hidden', !isLainnya);
-            document.getElementById('mode-materi-otomatis')?.classList.toggle('hidden', isAbsensi || isEkskul || isQuran);
-            document.getElementById('mode-materi-alquran')?.classList.toggle('hidden', isAbsensi || isEkskul || !isQuran);
-            document.getElementById('in-nilai-materi-manual')?.classList.toggle('hidden', !(isAbsensi || isEkskul));
+            document.getElementById('mode-materi-otomatis')?.classList.toggle('hidden', !isYanbua);
+            document.getElementById('mode-materi-alquran')?.classList.toggle('hidden', !isQuran);
+            document.getElementById('in-nilai-materi-manual')?.classList.toggle('hidden', !(isAbsensi || isEkskul || isMapelUmum || isLainnya));
 
+            const wrapSkor = document.getElementById('wrap-skor-pilihan');
             const skorSelect = document.getElementById('in-nilai-skor');
             const skorAngkaInput = document.getElementById('in-nilai-skor-angka');
-            const infoBadge = document.getElementById('info-warna-skor');
 
-            if (skorSelect) {
-                skorSelect.classList.toggle('hidden', isEkskul);
-                skorSelect.disabled = isEkskul;
-            }
-            if (skorAngkaInput && isEkskul) {
-                skorAngkaInput.classList.add('hidden');
-                skorAngkaInput.value = '';
-            }
-            if (infoBadge) {
-                infoBadge.classList.remove('hidden');
-                if (isEkskul) {
-                    infoBadge.className = 'text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg inline-block bg-gray-200 text-gray-600';
-                    infoBadge.innerText = 'Ekstrakurikuler tidak diberi nilai';
-                } else {
-                    cekSkorAngka(skorSelect?.value || 'L');
+            if (isEkskul) {
+                if (wrapSkor) wrapSkor.classList.add('hidden');
+                if (skorSelect) skorSelect.disabled = true;
+                if (skorAngkaInput) {
+                    skorAngkaInput.classList.add('hidden');
+                    skorAngkaInput.required = false;
+                    skorAngkaInput.value = '';
                 }
+            } else if (isMapelUmum || isLainnya) {
+                if (wrapSkor) wrapSkor.classList.add('hidden');
+                if (skorSelect) skorSelect.disabled = true;
+                if (skorAngkaInput) {
+                    skorAngkaInput.classList.remove('hidden');
+                    skorAngkaInput.required = true;
+                    skorAngkaInput.placeholder = "Masukkan Nilai Angka (0 - 100)";
+                }
+            } else {
+                if (wrapSkor) wrapSkor.classList.remove('hidden');
+                if (skorSelect) skorSelect.disabled = false;
+                cekSkorAngka(skorSelect?.value || 'L');
             }
         }
+
         function cekSkorAngka(v) {
             const mapelVal = document.getElementById('in-nilai-mapel')?.value || '';
             const isEkskul = /ekstrakurikuler|ekskul/i.test(mapelVal);
-            if (isEkskul) return;
-
-            document.getElementById('in-nilai-skor-angka')?.classList.toggle('hidden', v !== 'ANGKA');
-            const isIzinAlfa = v === 'IJIN' || v === 'ALFA' || mapelVal === 'Absensi';
+            const isYanbua = /^yanbu/i.test(mapelVal);
             const isQuran = mapelVal === "Al-Qur'an";
-            document.getElementById('mode-materi-otomatis')?.classList.toggle('hidden', isIzinAlfa || isQuran);
+            const isAbsensi = mapelVal === 'Absensi';
+            const isMapelUmum = Boolean(mapelVal) && !isEkskul && !isYanbua && !isQuran && !isAbsensi && mapelVal !== 'LAINNYA';
+
+            if (isEkskul || isMapelUmum) return;
+
+            const skorAngkaInput = document.getElementById('in-nilai-skor-angka');
+            if (skorAngkaInput) {
+                skorAngkaInput.classList.toggle('hidden', v !== 'ANGKA');
+                skorAngkaInput.required = v === 'ANGKA';
+                skorAngkaInput.placeholder = "Nilai Angka";
+            }
+
+            const isIzinAlfa = v === 'IJIN' || v === 'ALFA' || isAbsensi;
+            document.getElementById('mode-materi-otomatis')?.classList.toggle('hidden', isIzinAlfa || !isYanbua);
             document.getElementById('mode-materi-alquran')?.classList.toggle('hidden', isIzinAlfa || !isQuran);
             document.getElementById('in-nilai-materi-manual')?.classList.toggle('hidden', !isIzinAlfa);
 
@@ -3135,13 +3368,118 @@
                 }
             }
         }
+
         function sapaPengguna(role) { const url = role === 'admin' ? "https://raw.githubusercontent.com/simpartpqnurulfalah/webtpq/main/pengasuh.mp3" : ((role === 'bendahara' || role === 'pengurus') ? "https://raw.githubusercontent.com/simpartpqnurulfalah/webtpq/main/pengurus.mp3" : "https://raw.githubusercontent.com/simpartpqnurulfalah/webtpq/main/walisantri.mp3"); const a = new Audio(url); a.volume = 1.0; a.play().catch(() => {}); }
+
+        // =========================================================================
+        // BUKU SAKU: BISA DIEDIT & DIHAPUS KHUSUS GURU / ADMIN
+        // =========================================================================
         let defaultCatatan = [{ id: 1, judul: "Nadhom Alala Tanalul 'Ilma", kategori: "Akhlak & Adab", isi: "اَلاَ لاَ تَنَالُ الْعِلْمَ اِلاَّ بِسِتَّةٍ ۞ سَأُنْبِيْكَ عَنْ مَجْمُوْعِهَا بِبَيَانٍ" }];
-        function getCatatanList() { try { return JSON.parse(localStorage.getItem('tpq_buku_saku')) || defaultCatatan; } catch (e) { return defaultCatatan; } }
+        function getCatatanList() {
+            try {
+                const raw = localStorage.getItem('tpq_buku_saku');
+                if (raw !== null) return JSON.parse(raw);
+                return defaultCatatan;
+            } catch (e) {
+                return defaultCatatan;
+            }
+        }
         function saveCatatanList(d) { localStorage.setItem('tpq_buku_saku', JSON.stringify(d)); }
-        function renderBukuSaku() { currentModalState = { type: 'buku_saku' }; setupModalUI("Buku Saku Santri", "Kumpulan Nadhom & Pelajaran", false, false, false); const list = getCatatanList(); let html = `<div class="space-y-2.5">`; if (isAdminActive) html += `<button onclick="formInputCatatan()" class="w-full py-2.5 bg-emerald-700 text-white font-black text-xs uppercase rounded-xl">+ Tulis Materi Baru</button>`; html += list.map(item => `<div class="bg-white border rounded-2xl p-3.5 space-y-2"><p class="font-black text-xs sm:text-sm text-gray-800">${item.judul}</p><pre class="text-xs text-gray-700 whitespace-pre-wrap font-sans bg-gray-50 p-2.5 rounded-xl">${item.isi}</pre></div>`).join(''); document.getElementById('modal-master-content').innerHTML = html + '</div>'; }
-        function formInputCatatan() { currentModalState = { type: 'form_catatan' }; setupModalUI("Tulis Materi Baru", "Buku Saku Santri", true, false, false); document.getElementById('modal-master-content').innerHTML = `<form onsubmit="simpanCatatan(event)" class="space-y-3"><input type="text" id="in-cat-judul" placeholder="Judul" class="input-box-light w-full p-2.5 text-xs font-bold" required><input type="text" id="in-cat-kategori" placeholder="Kategori" class="input-box-light w-full p-2.5 text-xs font-bold" required><textarea id="in-cat-isi" placeholder="Isi" class="input-box-light w-full p-2.5 text-xs font-bold h-40" required></textarea><button type="submit" class="w-full py-3 bg-emerald-700 text-white font-black text-xs uppercase rounded-xl">Simpan</button></form>`; }
-        function simpanCatatan(e) { e.preventDefault(); const l = getCatatanList(); l.unshift({ id: Date.now(), judul: document.getElementById('in-cat-judul').value.trim(), kategori: document.getElementById('in-cat-kategori').value.trim(), isi: document.getElementById('in-cat-isi').value.trim() }); saveCatatanList(l); showToast("Catatan Tersimpan!"); renderBukuSaku(); }
+
+        function renderBukuSaku() {
+            currentModalState = { type: 'buku_saku' };
+            setupModalUI("Buku Saku Santri", "Kumpulan Nadhom & Pelajaran", false, false, false);
+            const list = getCatatanList();
+            let html = `<div class="space-y-2.5">`;
+            if (isAdminActive) {
+                html += `<button onclick="formInputCatatan()" class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white font-black text-xs uppercase rounded-xl transition">+ Tulis Materi Baru</button>`;
+            }
+            if (!list.length) {
+                html += `<div class="bg-white border border-gray-200 rounded-2xl p-6 text-center text-xs font-bold text-gray-400">Belum ada catatan di buku saku.</div>`;
+            } else {
+                html += list.map(item => `
+                    <div class="bg-white border border-gray-200 rounded-2xl p-3.5 space-y-2 shadow-sm">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="font-black text-xs sm:text-sm text-gray-800">${item.judul}</p>
+                                ${item.kategori ? `<span class="text-[9px] font-black uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md inline-block mt-1">${item.kategori}</span>` : ''}
+                            </div>
+                            ${isAdminActive ? `
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" onclick="editCatatanBukuSaku(${item.id})" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 text-[9px] font-black uppercase transition">
+                                        <i class="fa-solid fa-pen mr-0.5"></i> Edit
+                                    </button>
+                                    <button type="button" onclick="hapusCatatanBukuSaku(${item.id})" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[9px] font-black uppercase transition">
+                                        <i class="fa-solid fa-trash mr-0.5"></i> Hapus
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <pre class="text-xs text-gray-700 whitespace-pre-wrap font-sans bg-gray-50 p-2.5 rounded-xl border border-gray-100">${item.isi}</pre>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('modal-master-content').innerHTML = html + '</div>';
+        }
+
+        function formInputCatatan(existingItem = null) {
+            currentModalState = { type: 'form_catatan' };
+            setupModalUI(existingItem ? "Edit Materi Buku Saku" : "Tulis Materi Baru", "Buku Saku Santri", true, false, false);
+            const editIdVal = existingItem ? existingItem.id : '';
+            const judulVal = existingItem ? (existingItem.judul || '').replace(/"/g, '&quot;') : '';
+            const katVal = existingItem ? (existingItem.kategori || '').replace(/"/g, '&quot;') : '';
+            const isiVal = existingItem ? (existingItem.isi || '') : '';
+
+            document.getElementById('modal-master-content').innerHTML = `
+                <form onsubmit="simpanCatatan(event)" class="space-y-3 bg-white p-4 rounded-2xl border border-gray-200">
+                    <input type="hidden" id="in-cat-edit-id" value="${editIdVal}">
+                    <input type="text" id="in-cat-judul" value="${judulVal}" placeholder="Judul" class="input-box-light w-full p-2.5 text-xs font-bold text-gray-800 outline-none" required>
+                    <input type="text" id="in-cat-kategori" value="${katVal}" placeholder="Kategori" class="input-box-light w-full p-2.5 text-xs font-bold text-gray-800 outline-none" required>
+                    <textarea id="in-cat-isi" placeholder="Isi catatan (bisa diedit/dihapus penuh)" class="input-box-light w-full p-2.5 text-xs font-bold text-gray-800 h-44 outline-none" required>${isiVal}</textarea>
+                    <button type="submit" class="w-full py-3 bg-emerald-700 hover:bg-emerald-600 text-white font-black text-xs uppercase rounded-xl transition">Simpan Perubahan</button>
+                </form>
+            `;
+        }
+
+        function editCatatanBukuSaku(id) {
+            if (!isAdminActive) return;
+            const list = getCatatanList();
+            const found = list.find(x => String(x.id) === String(id));
+            if (!found) return;
+            formInputCatatan(found);
+        }
+
+        function hapusCatatanBukuSaku(id) {
+            if (!isAdminActive) return;
+            if (!confirm('Hapus catatan buku saku ini?')) return;
+            const list = getCatatanList().filter(x => String(x.id) !== String(id));
+            saveCatatanList(list);
+            showToast("Catatan Dihapus!", "fa-trash", "text-red-500");
+            renderBukuSaku();
+        }
+
+        function simpanCatatan(e) {
+            e.preventDefault();
+            if (!isAdminActive) return;
+            const editId = document.getElementById('in-cat-edit-id')?.value || '';
+            const judul = document.getElementById('in-cat-judul').value.trim();
+            const kategori = document.getElementById('in-cat-kategori').value.trim();
+            const isi = document.getElementById('in-cat-isi').value;
+
+            let list = getCatatanList();
+            if (editId) {
+                list = list.map(item => String(item.id) === String(editId)
+                    ? { ...item, judul, kategori, isi }
+                    : item
+                );
+                showToast("Catatan Diperbarui!");
+            } else {
+                list.unshift({ id: Date.now(), judul, kategori, isi });
+                showToast("Catatan Tersimpan!");
+            }
+            saveCatatanList(list);
+            renderBukuSaku();
+        }
     </script>
 </body>
 </html>
