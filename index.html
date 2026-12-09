@@ -458,45 +458,7 @@
       });
 
       function prosesIzinKeNilai(id) {
-        const data = masterData.nilai.find(n => n.id === id);
-        if (!data) return;
-
-        closeMasterModal();
-        switchTab('admin');
-        document.getElementById('admin-kategori').value = 'nilai';
-        changeAdminForm();
-
-        document.getElementById('edit-nilai-id').value = data.id;
-        document.getElementById('edit-nilai-indicator').classList.remove('hidden');
-
-        document.getElementById('in-nilai-kelas-filter').value = data.kelas || "";
-        filterSantriByKelasForNilai();
-        setTimeout(() => {
-            document.getElementById('in-nilai-nama').value = data.nama;
-        }, 100);
-
-        if (data.materi && data.materi.includes('(') && data.materi.includes(')')) {
-            const tglMatch = data.materi.match(/\((.*?)\)/);
-            if (tglMatch && tglMatch[1]) {
-                const parts = tglMatch[1].split('/');
-                if (parts.length === 3) {
-                    document.getElementById('in-nilai-tgl').value = `${parts[2]}-${parts[1]}-${parts[0]}`;
-                }
-            }
-        } else {
-            document.getElementById('in-nilai-tgl').value = new Date().toISOString().split('T')[0];
-        }
-
-        document.getElementById('in-nilai-mapel').value = "Absensi";
-        cekMapelLainnya("Absensi");
-
-        document.getElementById('in-nilai-skor').value = "IJIN";
-        cekSkorAngka("IJIN");
-
-        let materiTeks = data.materi ? data.materi.split(' (')[0] : "Izin Tidak Masuk";
-        document.getElementById('in-nilai-materi-manual').value = materiTeks;
-
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        bukaEditNilai(id);
       }
     </script>
 </head>
@@ -1416,7 +1378,7 @@
                         </select>
                         <select id="in-nilai-nama" class="input-box-light w-full p-3 text-sm font-bold"></select>
                         <input type="date" id="in-nilai-tgl" class="input-box-light w-full p-3 text-sm font-bold">
-                        <select id="in-nilai-mapel" class="input-box-light w-full p-3 text-sm font-bold" onchange="cekMapelLainnya(this.value)">
+                        <select id="in-nilai-mapel" class="input-box-light w-full p-3 text-sm font-bold" onchange="cekMapelLainnya(this.value, true)">
                             <option value="">-- Pilih Pelajaran --</option>
                             <option value="Absensi">Absensi / Izin</option>
                             <option value="Yanbu'a">Yanbu'a</option>
@@ -1428,10 +1390,18 @@
                             <option value="Hafalan Doa">Hafalan Doa</option>
                             <option value="LAINNYA">➕ Tambah Baru (Ketik)...</option>
                         </select>
-                        <input type="text" id="in-nilai-mapel-input" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Ketik nama pelajaran...">
+                        <input type="text" id="in-nilai-mapel-input" oninput="cekMapelLainnya('LAINNYA', true)" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Ketik nama pelajaran...">
+
+                        <p id="label-nilai-utama" class="hidden text-xs font-black text-emerald-800"></p>
+                        <label for="in-nilai-mode" class="block text-xs font-bold text-gray-700">Cara Input Materi</label>
+                        <select id="in-nilai-mode" class="input-box-light w-full p-2.5 text-sm font-bold" onchange="cekSkorAngka(document.getElementById('in-nilai-skor').value)">
+                            <option value="manual">Manual — Ketik Materi</option>
+                            <option value="jilid">Jilid dan Halaman</option>
+                            <option value="juz">Juz dan Ayat</option>
+                        </select>
 
                         <div id="mode-materi-otomatis" class="grid grid-cols-2 gap-2 hidden">
-                            <select id="in-nilai-tingkat" class="input-box-light w-full p-2.5 text-xs font-bold">
+                            <select id="in-nilai-tingkat" aria-label="Jilid" class="input-box-light w-full p-2.5 text-xs font-bold">
                                 <option value="JILID PEMULA">JILID PEMULA</option>
                                 <option value="JILID 1">JILID 1</option>
                                 <option value="JILID 2">JILID 2</option>
@@ -1442,22 +1412,22 @@
                                 <option value="JILID 7">JILID 7</option>
                                 <option value="BAB">BAB</option>
                             </select>
-                            <select id="in-nilai-halaman" class="input-box-light w-full p-2.5 text-xs font-bold">
+                            <select id="in-nilai-halaman" aria-label="Halaman" class="input-box-light w-full p-2.5 text-xs font-bold">
                                 <script>for(let i=1;i<=150;i++) document.write('<option value="'+i+'">Hal '+i+'</option>');</script>
                             </select>
                         </div>
 
                         <div id="mode-materi-alquran" class="grid grid-cols-2 gap-2 hidden">
-                            <select id="in-nilai-juz" class="input-box-light w-full p-2.5 text-xs font-bold">
+                            <select id="in-nilai-juz" aria-label="Juz" class="input-box-light w-full p-2.5 text-xs font-bold">
                                 <script>for(let i=1;i<=30;i++) document.write('<option value="Juz '+i+'">Juz '+i+'</option>');</script>
                             </select>
-                            <input type="number" id="in-nilai-ayat" class="input-box-light w-full p-2.5 text-xs font-bold" placeholder="Ayat">
+                            <input type="number" id="in-nilai-ayat" aria-label="Ayat" class="input-box-light w-full p-2.5 text-xs font-bold" placeholder="Ayat">
                         </div>
 
                         <input type="text" id="in-nilai-materi-manual" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Ketik materi / bab / judul pelajaran...">
 
                         <div id="wrap-skor-pilihan" class="space-y-1.5">
-                            <select id="in-nilai-skor" class="w-full p-3 text-sm font-black rounded-xl border transition outline-none bg-green-50 text-green-700 border-green-300" onchange="cekSkorAngka(this.value)">
+                            <select id="in-nilai-skor" aria-label="Nilai pelajaran" class="w-full p-3 text-sm font-black rounded-xl border transition outline-none bg-green-50 text-green-700 border-green-300" onchange="cekSkorAngka(this.value)">
                                 <option value="L" class="bg-white text-green-700 font-bold">L (Lancar)</option>
                                 <option value="L+" class="bg-white text-emerald-700 font-bold">L+ (Lancar Sekali)</option>
                                 <option value="L-" class="bg-white text-red-600 font-bold">L- (Tidak Lancar)</option>
@@ -1469,7 +1439,22 @@
                                 L : Lancar
                             </p>
                         </div>
-                        <input type="number" id="in-nilai-skor-angka" min="0" max="100" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Nilai Angka (Contoh: 85)">
+                        <input type="number" id="in-nilai-skor-angka" aria-label="Nilai angka" min="0" max="100" class="input-box-light w-full p-3 text-sm font-bold hidden" placeholder="Nilai Angka (Contoh: 85)">
+
+                        <fieldset id="form-nilai-tambahan" class="hidden space-y-2 rounded-xl border border-emerald-200 p-3">
+                            <legend id="label-nilai-tambahan" class="px-1 text-xs font-black text-emerald-800"></legend>
+                            <input id="in-nilai-materi-tambahan" class="input-box-light w-full p-2.5 text-sm" aria-label="Materi pelajaran kedua" placeholder="Ketik materi pelajaran kedua">
+                            <select id="in-nilai-skor-tambahan" aria-label="Nilai pelajaran kedua" class="input-box-light w-full p-2.5 text-sm font-bold" onchange="tampilkanSkorTambahan()">
+                                <option value="">-- Pilih Nilai --</option>
+                                <option value="ANGKA">Nilai Angka</option>
+                                <option value="L-">L- (Tidak Lancar)</option>
+                                <option value="L">L (Lancar)</option>
+                                <option value="L+">L+ (Lancar Sekali)</option>
+                                <option value="IJIN">IJIN</option>
+                                <option value="ALFA">ALFA</option>
+                            </select>
+                            <input id="in-nilai-angka-tambahan" type="number" min="0" max="100" aria-label="Nilai angka pelajaran kedua" class="hidden input-box-light w-full p-2.5 text-sm" placeholder="Nilai Angka (0–100)">
+                        </fieldset>
                     </div>
 
                     <div id="form-kas" class="space-y-4 pt-2 border-t border-gray-100 hidden">
@@ -1688,7 +1673,7 @@
             }
 
             isSyncingOffline = true;
-            const sisaAntrean = [];
+            const terkirim = new Set();
             let berhasilKirim = 0;
 
             for (const item of antrean) {
@@ -1701,14 +1686,12 @@
                     });
                     if (res.ok) {
                         berhasilKirim++;
-                    } else {
-                        sisaAntrean.push(item);
+                        terkirim.add(item.offlineId);
                     }
-                } catch (err) {
-                    sisaAntrean.push(item);
-                }
+                } catch (err) {}
             }
 
+            const sisaAntrean = getAntreanNilaiOffline().filter(item => !terkirim.has(item.offlineId));
             localStorage.setItem(OFFLINE_NILAI_KEY, JSON.stringify(sisaAntrean));
             isSyncingOffline = false;
             updateOfflineUIStatus();
@@ -2825,7 +2808,7 @@
             const activeSantri = (masterData.santri || []).filter(s => s.status === 'Aktif');
             const options = '<option value="">-- Pilih Nama Santri --</option>' + activeSantri.sort((a,b) => (a.nama || "").localeCompare(b.nama || "")).map(s => `<option value="${s.nama}" data-kelas="${s.kelas}">${s.nama} (${s.kelas})</option>`).join('');
             if (document.getElementById('in-spp-nama')) document.getElementById('in-spp-nama').innerHTML = options;
-            filterSantriByKelasForNilai();
+            filterSantriByKelasForNilai(true);
         }
 
         // =========================================================================
@@ -2874,7 +2857,7 @@
 
             let optionsHtml = '<option value="">-- Pilih Pelajaran --</option>';
             optionsHtml += '<option value="Absensi">Absensi / Izin</option>';
-            optionsHtml += mapelKelas.map(m => `<option value="${m}">${m}</option>`).join('');
+            optionsHtml += mapelKelas.map(m => `<option value="${teksHtmlNilai(m)}">${teksHtmlNilai(m)}</option>`).join('');
             optionsHtml += '<option value="LAINNYA">➕ Tambah Baru (Ketik)...</option>';
 
             selectMapel.innerHTML = optionsHtml;
@@ -2882,15 +2865,21 @@
             if (nilaiSebelumnya && Array.from(selectMapel.options).some(opt => opt.value === nilaiSebelumnya)) {
                 selectMapel.value = nilaiSebelumnya;
             }
-            cekMapelLainnya(selectMapel.value);
+            cekMapelLainnya(selectMapel.value, selectMapel.value !== nilaiSebelumnya);
         }
 
-        function filterSantriByKelasForNilai() {
+        function filterSantriByKelasForNilai(pertahankanNama = false) {
             const selectedKelas = document.getElementById('in-nilai-kelas-filter')?.value || "", elNilai = document.getElementById('in-nilai-nama');
             if (!elNilai) return;
+            const nama = elNilai.value;
+            const kelasNama = elNilai.selectedOptions[0]?.dataset.kelas;
             let activeSantri = (masterData.santri || []).filter(s => s.status === 'Aktif');
             if (selectedKelas) activeSantri = activeSantri.filter(s => s.kelas === selectedKelas);
             elNilai.innerHTML = '<option value="">-- Pilih Nama Santri --</option>' + activeSantri.sort((a,b) => (a.nama || "").localeCompare(b.nama || "")).map(s => `<option value="${s.nama}" data-kelas="${s.kelas}">${selectedKelas ? s.nama : s.nama + ' (' + s.kelas + ')'}</option>`).join('');
+            if (pertahankanNama && nama) {
+                const index = Array.from(elNilai.options).findIndex(opt => opt.value === nama && opt.dataset.kelas === kelasNama);
+                if (index >= 0) elNilai.selectedIndex = index;
+            }
             updateMapelByKelas(selectedKelas);
         }
 
@@ -2977,20 +2966,30 @@
             if (val === 'jadwal') populateGuruSelect('adm-jdw-guru');
             if (val === 'nilai') {
                 updateMapelByKelas(document.getElementById('in-nilai-kelas-filter')?.value || "");
-                cekMapelLainnya(document.getElementById('in-nilai-mapel')?.value || '');
-                cekSkorAngka(document.getElementById('in-nilai-skor')?.value || 'L');
+            } else {
+                document.getElementById('in-nilai-skor-angka').required = false;
+                document.getElementById('in-nilai-angka-tambahan').required = false;
             }
             document.getElementById('btn-submit-admin').innerHTML = val === 'guru-hari-ini' ? '<i class="fa-solid fa-chalkboard-user mr-1"></i> Lihat Jadwal Guru Hari Ini' : 'Simpan / Publikasikan';
         }
 
         function batalEditNilai() {
-            if (document.getElementById('edit-nilai-id')) document.getElementById('edit-nilai-id').value = '';
-            document.getElementById('edit-nilai-indicator')?.classList.add('hidden');
-            document.getElementById('admin-main-form')?.reset();
-            if (document.getElementById('in-nilai-tgl')) document.getElementById('in-nilai-tgl').value = new Date().toISOString().split('T')[0];
-            cekMapelLainnya('');
-            cekSkorAngka('L');
-            changeAdminForm();
+            document.getElementById('edit-nilai-id').value = '';
+            document.getElementById('edit-nilai-indicator').classList.add('hidden');
+            siapkanInputNilaiBerikutnya();
+        }
+
+        function siapkanInputNilaiBerikutnya() {
+            ['nama', 'ayat', 'materi-manual', 'skor-angka', 'materi-tambahan', 'skor-tambahan', 'angka-tambahan'].forEach(field => {
+                document.getElementById('in-nilai-' + field).value = '';
+            });
+            ['tingkat', 'halaman', 'juz'].forEach(field => {
+                document.getElementById('in-nilai-' + field).selectedIndex = 0;
+            });
+            const mapel = getMapelInputNilai();
+            document.getElementById('in-nilai-skor').value = skorAwalNilai(mapel);
+            cekMapelLainnya(document.getElementById('in-nilai-mapel').value);
+            document.getElementById('in-nilai-nama').focus();
         }
 
         async function handleAdminSubmit(e) {
@@ -3003,86 +3002,14 @@
             let endpoint = '/add-' + kat, payload = {};
             let editPengurusId = '';
             let targetKatPengurus = '';
-            let editNilaiId = '';
 
             if (kat === 'kas') { endpoint = '/add-kas'; payload = { tgl: document.getElementById('in-kas-tgl').value, ket: document.getElementById('in-kas-ket').value, masuk: parseInt(document.getElementById('in-kas-masuk').value) || 0, keluar: parseInt(document.getElementById('in-kas-keluar').value) || 0 }; }
             else if (kat === 'santri') { payload = { nama: document.getElementById('in-nama').value, ttl: `${document.getElementById('in-tempat').value}, ${document.getElementById('in-tgl-y').value}-${document.getElementById('in-tgl-m').value}-${document.getElementById('in-tgl-d').value} | NIK: ${document.getElementById('in-nik').value}`, alamat: `${document.getElementById('in-alamat-jalan').value}, Kelurahan ${document.getElementById('in-kelurahan').value}, Kabupaten ${document.getElementById('in-kabupaten').value}, Provinsi ${document.getElementById('in-provinsi').value}`, ortu: document.getElementById('in-ortu').value, kelas: document.getElementById('in-kelas').value, status: document.getElementById('in-status').value }; }
             else if (kat === 'spp') { payload = { nama: document.getElementById('in-spp-nama').value, bulan: document.getElementById('in-spp-bulan').value, tahun: parseInt(document.getElementById('in-spp-tahun').value) || 2026, jumlah: parseInt(document.getElementById('in-spp-jumlah').value) || 0 }; }
             else if (kat === 'jadwal') { payload = { kelas: document.getElementById('in-jadwal-kelas-select').value, tipe: "Utama", konten: document.getElementById('in-jadwal-konten').value }; }
             else if (kat === 'nilai') {
-                const sel = document.getElementById('in-nilai-nama');
-                const kelasVal = sel.options[sel.selectedIndex]?.getAttribute('data-kelas') || "";
-                let mapelVal = document.getElementById('in-nilai-mapel').value;
-                if (mapelVal === 'LAINNYA') {
-                    mapelVal = document.getElementById('in-nilai-mapel-input').value.trim();
-                }
-
-                const isYanbua = /^yanbu/i.test(mapelVal || '');
-                const isQuran = mapelVal === "Al-Qur'an";
-                const isAbsensi = mapelVal === 'Absensi';
-                const isEkskul = /ekstrakurikuler|ekskul/i.test(mapelVal || '');
-                const isMapelUmum = !isYanbua && !isQuran && !isAbsensi && !isEkskul;
-
-                const tglVal = document.getElementById('in-nilai-tgl').value;
-                const formatTgl = tglVal ? ` (${tglVal.split('-').reverse().join('/')})` : "";
-
-                let skorVal = "L";
-                let materiFinal = "";
-
-                if (isEkskul) {
-                    skorVal = "KEGIATAN";
-                    const ketKegiatan = document.getElementById('in-nilai-materi-manual')?.value.trim() || "Kegiatan Ekstrakurikuler Jumat";
-                    materiFinal = `${ketKegiatan}${formatTgl}`;
-                } else if (isAbsensi) {
-                    skorVal = document.getElementById('in-nilai-skor').value;
-                    if (skorVal === 'ANGKA') skorVal = document.getElementById('in-nilai-skor-angka').value;
-                    const manualKet = document.getElementById('in-nilai-materi-manual').value.trim() || "Tidak Mengikuti Pelajaran";
-                    materiFinal = `${manualKet}${formatTgl}`;
-                } else if (isQuran) {
-                    skorVal = document.getElementById('in-nilai-skor').value;
-                    if (skorVal === 'ANGKA') skorVal = document.getElementById('in-nilai-skor-angka').value;
-                    const juzVal = document.getElementById('in-nilai-juz').value;
-                    const ayatVal = document.getElementById('in-nilai-ayat').value;
-                    materiFinal = `${juzVal}${ayatVal ? ' Ayat ' + ayatVal : ''}${formatTgl}`;
-                } else if (isYanbua) {
-                    skorVal = document.getElementById('in-nilai-skor').value;
-                    if (skorVal === 'ANGKA') skorVal = document.getElementById('in-nilai-skor-angka').value;
-                    const tingkatVal = document.getElementById('in-nilai-tingkat').value;
-                    const halVal = document.getElementById('in-nilai-halaman').value;
-                    materiFinal = `${tingkatVal} ${halVal}${formatTgl}`;
-                } else if (isMapelUmum) {
-                    const nilaiAngka = (document.getElementById('in-nilai-skor-angka')?.value || '').trim();
-                    skorVal = nilaiAngka || '0';
-                    const manualKet = document.getElementById('in-nilai-materi-manual').value.trim() || "Materi Pelajaran";
-                    materiFinal = `${manualKet}${formatTgl}`;
-                }
-
-                editNilaiId = document.getElementById('edit-nilai-id')?.value || '';
-                payload = { nama: sel.value, kelas: kelasVal, mapel: mapelVal, materi: materiFinal, skor: skorVal };
-
-                if (!navigator.onLine) {
-                    simpanAntreanNilaiOffline(payload);
-                    masterData.nilai.push({ id: Date.now(), ...payload, _offline: true });
-                    try {
-                        const cachedRaw = localStorage.getItem(CACHE_DATA_KEY);
-                        const cachedObj = cachedRaw ? JSON.parse(cachedRaw) : {};
-                        cachedObj.nilai = masterData.nilai;
-                        localStorage.setItem(CACHE_DATA_KEY, JSON.stringify(cachedObj));
-                    } catch (err) {}
-                    showToast("Disimpan Offline (Menunggu Jaringan)!", "fa-plane", "text-amber-600");
-                    batalEditNilai();
-                    return;
-                }
-
-                if (editNilaiId) {
-                    try {
-                        await fetch(`${WORKER_URL}/delete-data`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ tabel: 'nilai', id: editNilaiId })
-                        });
-                    } catch (err) {}
-                }
+                await simpanFormNilai();
+                return;
             }
             else if (kat === 'pengumuman') { endpoint = '/add-info'; payload = { judul: document.getElementById('in-judul').value, isi: document.getElementById('in-isi').value, target: 'wali_santri', target_notif: document.getElementById('in-target-notif').value }; }
             else if (kat === 'kebutuhan') { payload = { nama: document.getElementById('input-keb-nama').value, skala: document.getElementById('input-keb-skala').value, keterangan: document.getElementById('input-keb-ket').value }; }
@@ -3123,27 +3050,12 @@
             try {
                 const res = await fetch(WORKER_URL + endpoint, { method: 'POST', body: JSON.stringify(payload) });
                 if (res.ok) {
-                    showToast(editNilaiId ? "Izin / Nilai Berhasil Diproses!" : "Data Berhasil Disimpan!");
-                    if (kat === 'nilai') {
-                        batalEditNilai();
-                    } else {
-                        batalEditPengurus();
-                    }
+                    showToast("Data Berhasil Disimpan!");
+                    batalEditPengurus();
                     await loadData();
-
-                    if (editNilaiId) {
-                        switchTab('panel');
-                    }
                 }
             } catch (err) {
-                if (kat === 'nilai') {
-                    simpanAntreanNilaiOffline(payload);
-                    masterData.nilai.push({ id: Date.now(), ...payload, _offline: true });
-                    showToast("Jaringan terputus, nilai disimpan offline!", "fa-plane", "text-amber-600");
-                    batalEditNilai();
-                } else {
-                    showToast("Gagal mengirim data, cek koneksi internet!", "fa-wifi", "text-red-500");
-                }
+                showToast("Gagal mengirim data, cek koneksi internet!", "fa-wifi", "text-red-500");
             }
         }
 
@@ -3179,6 +3091,7 @@
             else if (currentModalState.type === 'jadwal_detail') renderJadwalList();
             else if (currentModalState.type === 'pengurus_list') renderPengurusKategori();
             else if (currentModalState.type === 'nilai_santri_list') renderNilaiKelasList();
+            else if (currentModalState.type === 'nilai_hasil') renderNilaiSantriList(currentModalState.kelas);
             else if (currentModalState.type === 'doa_kategori_list') renderKitabDzikirMenu();
             else if (currentModalState.type === 'doa_bacaan_view') renderDoaKategoriMenu();
             else if (currentModalState.type === 'alquran_detail_view') bukaAlQuranMenu();
@@ -3291,18 +3204,72 @@
             if (res.ok) { showToast("Jadwal & Guru Disimpan!"); await loadData(); renderJadwalDetail(kelasName); }
         }
         function renderNilaiKelasList() { currentModalState = { type: 'nilai_kelas_list' }; setupModalUI("Nilai Santri", "Pilih Kelas", false, false, false); document.getElementById('modal-master-content').innerHTML = '<div class="grid grid-cols-2 gap-2.5">' + (masterData.kelas || []).map(k => `<div onclick="renderNilaiSantriList('${k.nama.replace(/'/g, "\\'")}')" class="bg-white p-3.5 rounded-2xl border font-black text-xs text-emerald-800 cursor-pointer">${k.nama}</div>`).join('') + '</div>'; }
-        function renderNilaiSantriList(kelasName) { currentModalState = { type: 'nilai_santri_list', kelas: kelasName }; setupModalUI(kelasName, "Daftar Santri", true, false, false); const f = (masterData.santri || []).filter(s => s.kelas === kelasName && s.status === 'Aktif'); document.getElementById('modal-master-content').innerHTML = '<div class="space-y-2">' + f.map(s => `<div onclick="renderNilaiAkhir('${s.nama.replace(/'/g, "\\'")}')" class="bg-white p-3.5 rounded-xl border font-black text-xs text-gray-800 cursor-pointer">${s.nama}</div>`).join('') + '</div>'; }
-        function renderNilaiAkhir(nama) {
-            setupModalUI("Hasil Studi", nama, true, false, false);
-            const rec = (masterData.nilai || []).filter(n =>
+        function renderNilaiSantriList(kelasName) { currentModalState = { type: 'nilai_santri_list', kelas: kelasName }; setupModalUI(kelasName, "Daftar Santri", true, false, false); const f = (masterData.santri || []).filter(s => s.kelas === kelasName && s.status === 'Aktif'); document.getElementById('modal-master-content').innerHTML = '<div class="space-y-2">' + f.map(s => `<div data-nama="${teksHtmlNilai(s.nama)}" onclick="renderNilaiAkhir(this.dataset.nama, currentModalState.kelas)" class="bg-white p-3.5 rounded-xl border font-black text-xs text-gray-800 cursor-pointer">${s.nama}</div>`).join('') + '</div>'; }
+        function formatMateriHasilStudi(materi) {
+            return String(materi ?? '').trim()
+                .replace(/^(JILID\s+(?:PEMULA|[1-7])|BAB)\s*(?:HAL(?:AMAN)?\.?\s*)?(\d+(?:\s+\d+\/\d+|\/\d+)?)(?=\s*\(|$)/i,
+                    (_, jilid, halaman) => {
+                        const label = jilid.toLowerCase().replace(/\b[a-z]/g, huruf => huruf.toUpperCase());
+                        return label + ' Hal ' + halaman;
+                    })
+                .replace(/^JUZ\s*(\d+)(?:\s*AYAT\s*(\d+(?:\s*[-–]\s*\d+)?))?(?=\s*\(|$)/i,
+                    (_, juz, ayat) => 'Juz ' + juz + (ayat ? ' Ayat ' + ayat : ''))
+                .replace(/\s*\(\s*(\d{2}\/\d{2}\/\d{4})\s*\)$/, ' ($1)').trim();
+        }
+
+        function saringHasilStudi(kontrol) {
+            const { nama, kelas, tahun, skor } = currentModalState;
+            const pilihan = kontrol.dataset.skor;
+            renderNilaiAkhir(nama, kelas, pilihan === undefined ? kontrol.value : tahun, pilihan ?? skor);
+            document.getElementById(kontrol.id).focus();
+        }
+
+        function renderNilaiAkhir(nama, kelas = '', tahun = '', skor = '') {
+            currentModalState = { type: 'nilai_hasil', nama, kelas, tahun, skor };
+            setupModalUI("Hasil Studi", nama, Boolean(kelas), false, false);
+            const antrean = isAdminActive ? getAntreanNilaiOffline().map(item => ({ ...item, _offline: true })) : [];
+            const riwayat = [...masterData.nilai.filter(n => !n._offline), ...antrean].filter(n =>
                 (n.nama || "").trim().toLowerCase() === nama.trim().toLowerCase() &&
+                (!kelas || n.kelas === kelas) &&
                 n.mapel !== 'Absensi Guru' &&
                 n.mapel !== 'Antrean Izin' &&
-                !/ekstrakurikuler|ekskul/i.test(n.mapel || '')
-            );
-            document.getElementById('modal-master-content').innerHTML = rec.length
-                ? '<div class="space-y-2">' + rec.map(r => {
-                    const skorTeks = (r.skor || "").trim().toUpperCase();
+                (isAdminActive || !/ekstrakurikuler|ekskul/i.test(n.mapel || ''))
+            ).map(nilai => ({
+                nilai,
+                tahun: String(nilai.materi ?? '').match(/\(\s*\d{2}\/\d{2}\/(\d{4})\s*\)\s*$/)?.[1] || '',
+                skor: String(nilai.skor ?? '').trim().toUpperCase().replace(/−/g, '-')
+            }));
+            const daftarTahun = [...new Set([tahun, ...riwayat.map(r => r.tahun)].filter(Boolean))].sort((a, b) => b - a);
+            const periode = tahun ? riwayat.filter(r => r.tahun === tahun) : riwayat;
+            const jumlah = { 'L+': 0, L: 0, 'L-': 0 };
+            for (const r of periode) {
+                if (Object.hasOwn(jumlah, r.skor)) jumlah[r.skor]++;
+            }
+            const hasil = skor ? periode.filter(r => r.skor === skor) : periode;
+            const rekap = `
+                <section aria-label="Rekap nilai" class="bg-white p-3 rounded-xl border mb-3 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-xs font-black text-emerald-800">Rekap nilai</h3>
+                        <label class="flex items-center gap-2 text-xs font-bold text-gray-700">
+                            Tahun
+                            <select id="hasil-studi-tahun" class="input-box-light px-2 py-1 text-xs" onchange="saringHasilStudi(this)">
+                                <option value="">Semua tahun</option>
+                                ${daftarTahun.map(item => `<option value="${item}" ${item === tahun ? 'selected' : ''}>${item}</option>`).join('')}
+                            </select>
+                        </label>
+                    </div>
+                    <div role="group" aria-label="Saring berdasarkan nilai" class="flex flex-wrap gap-2">
+                        ${[['', 'Semua', periode.length], ['L+', 'L+', jumlah['L+']], ['L', 'L', jumlah.L], ['L-', 'L−', jumlah['L-']]]
+                            .map(([nilai, label, total], i) => `
+                                <button type="button" id="hasil-studi-skor-${i}" data-skor="${nilai}" onclick="saringHasilStudi(this)"
+                                    aria-pressed="${skor === nilai}" class="px-2.5 py-1 rounded-lg border text-xs font-bold
+                                        ${skor === nilai ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-gray-50 text-gray-800 border-gray-200'}">
+                                    ${label} <span class="ml-1">${total}</span>
+                                </button>`).join('')}
+                    </div>
+                </section>`;
+            document.getElementById('modal-master-content').innerHTML = rekap + (hasil.length
+                ? '<div class="space-y-2">' + hasil.map(({ nilai: r, skor: skorTeks }) => {
                     let badgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-200';
                     if (skorTeks === 'L-') {
                         badgeClass = 'bg-red-50 text-red-600 border-red-200';
@@ -3314,9 +3281,29 @@
                         badgeClass = 'bg-red-100 text-red-700 border-red-300';
                     }
                     const offlineTag = r._offline ? ' <span class="text-[8px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded ml-1">OFFLINE</span>' : '';
-                    return `<div class="bg-white p-3 rounded-xl border flex justify-between items-center gap-2"><div><p class="text-[9px] font-black text-emerald-700 uppercase">${r.mapel}${offlineTag}</p><p class="text-xs font-bold text-gray-800">${r.materi}</p></div><span class="px-2.5 py-1 rounded-lg border font-black text-[10px] shrink-0 ${badgeClass}">${r.skor}</span></div>`;
+                    const tindakan = isAdminActive && !r._offline && r.id != null ? `
+                        <div class="flex items-start gap-2 mt-2">
+                            <button type="button" class="px-2 py-1 rounded bg-blue-50 text-blue-800 text-xs font-bold" data-id="${teksHtmlNilai(r.id)}" onclick="bukaEditNilai(this.dataset.id)">Edit</button>
+                            <details>
+                                <summary class="cursor-pointer px-2 py-1 rounded bg-red-50 text-red-700 text-xs font-bold">Hapus</summary>
+                                <p class="mt-2 text-xs font-semibold text-gray-800">Hapus nilai ini secara permanen?</p>
+                                <div class="flex flex-wrap gap-2 mt-1">
+                                    <button type="button" class="px-2 py-1 rounded bg-red-700 text-white text-xs font-bold disabled:opacity-50" data-id="${teksHtmlNilai(r.id)}" onclick="hapusNilaiSantri(this.dataset.id, this)">Ya, hapus</button>
+                                    <button type="button" class="px-2 py-1 rounded bg-gray-100 text-gray-800 text-xs font-bold" onclick="this.closest('details').open = false">Batal</button>
+                                </div>
+                                <p role="status" class="mt-1 text-xs text-red-700"></p>
+                            </details>
+                        </div>` : '';
+                    return `<div class="bg-white p-3 rounded-xl border">
+                        <p class="text-[9px] font-black text-emerald-700 uppercase">${teksHtmlNilai(r.mapel)}${offlineTag}</p>
+                        <p class="text-xs font-bold text-gray-800 break-words">
+                            ${teksHtmlNilai(formatMateriHasilStudi(r.materi))}
+                            <span class="inline-block ml-1 px-2 py-0.5 rounded-lg border font-black text-[10px] ${badgeClass}">${teksHtmlNilai(skorTeks)}</span>
+                        </p>
+                        ${tindakan}
+                    </div>`;
                 }).join('') + '</div>'
-                : '<p class="text-center py-8 text-xs text-gray-400">Belum ada nilai</p>';
+                : `<p class="text-center py-8 text-xs text-gray-500">${riwayat.length ? 'Tidak ada nilai yang cocok dengan pilihan ini.' : 'Belum ada nilai'}</p>`);
         }
         function downloadExcelData() { if (!masterData.santri?.length) return; const ws = XLSX.utils.json_to_sheet(masterData.santri.map((s, i) => ({ No: i + 1, Nama: s.nama, Kelas: s.kelas, Wali: s.ortu, Status: s.status }))); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Santri"); XLSX.writeFile(wb, "Data_Santri_Nurul_Falah.xlsx"); }
         async function handlePendaftaranPublic(e) { e.preventDefault(); const res = await fetch(WORKER_URL + '/add-santri', { method: 'POST', body: JSON.stringify({ nama: document.getElementById('pub-nama').value, ttl: document.getElementById('pub-tempat').value, alamat: document.getElementById('pub-alamat-jalan').value, ortu: document.getElementById('pub-ortu').value, kelas: "Belum Ditentukan", status: "Aktif" }) }); if (res.ok) { showToast("Data terkirim!"); e.target.reset(); } }
@@ -3330,67 +3317,88 @@
         // =========================================================================
         // LOGIKA INPUT NILAI BERDASARKAN JENIS PELAJARAN
         // =========================================================================
-        function cekMapelLainnya(v) {
-            const isLainnya = v === 'LAINNYA';
-            const isAbsensi = v === 'Absensi';
-            const isEkskul = /ekstrakurikuler|ekskul/i.test(v || '');
-            const isQuran = v === "Al-Qur'an";
-            const isYanbua = /^yanbu/i.test(v || '');
-            const isMapelUmum = Boolean(v) && !isLainnya && !isAbsensi && !isEkskul && !isQuran && !isYanbua;
+        function teksHtmlNilai(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[char]);
+        }
 
-            document.getElementById('in-nilai-mapel-input')?.classList.toggle('hidden', !isLainnya);
-            document.getElementById('mode-materi-otomatis')?.classList.toggle('hidden', !isYanbua);
-            document.getElementById('mode-materi-alquran')?.classList.toggle('hidden', !isQuran);
-            document.getElementById('in-nilai-materi-manual')?.classList.toggle('hidden', !(isAbsensi || isEkskul || isMapelUmum || isLainnya));
+        function getMapelInputNilai() {
+            const mapel = document.getElementById('in-nilai-mapel').value;
+            return mapel === 'LAINNYA' ? document.getElementById('in-nilai-mapel-input').value.trim() : mapel;
+        }
 
-            const wrapSkor = document.getElementById('wrap-skor-pilihan');
-            const skorSelect = document.getElementById('in-nilai-skor');
-            const skorAngkaInput = document.getElementById('in-nilai-skor-angka');
+        function modeBacaNilai(mapel) {
+            const nama = mapel.toLowerCase().replace(/[\s\-’'‘ʻ]/g, '');
+            if (/^(alqur|qur)an$/.test(nama)) return 'juz';
+            if (/^yanbu(a)?$/.test(nama)) return 'jilid';
+            return 'manual';
+        }
 
-            if (isEkskul) {
-                if (wrapSkor) wrapSkor.classList.add('hidden');
-                if (skorSelect) skorSelect.disabled = true;
-                if (skorAngkaInput) {
-                    skorAngkaInput.classList.add('hidden');
-                    skorAngkaInput.required = false;
-                    skorAngkaInput.value = '';
-                }
-            } else if (isMapelUmum || isLainnya) {
-                if (wrapSkor) wrapSkor.classList.add('hidden');
-                if (skorSelect) skorSelect.disabled = true;
-                if (skorAngkaInput) {
-                    skorAngkaInput.classList.remove('hidden');
-                    skorAngkaInput.required = true;
-                    skorAngkaInput.placeholder = "Masukkan Nilai Angka (0 - 100)";
-                }
-            } else {
-                if (wrapSkor) wrapSkor.classList.remove('hidden');
-                if (skorSelect) skorSelect.disabled = false;
-                cekSkorAngka(skorSelect?.value || 'L');
+        function getMapelGabungan(mapel) {
+            const bagian = mapel.split(/\s*[&+]\s*|\s+dan\s+/i).map(nama => nama.trim()).filter(Boolean);
+            const indexBacaan = bagian.findIndex(nama => modeBacaNilai(nama) !== 'manual');
+            if (bagian.length < 2 || indexBacaan < 0) return null;
+            const bacaan = bagian.splice(indexBacaan, 1)[0];
+            return {
+                utama: modeBacaNilai(bacaan) === 'juz' ? "Al-Qur'an" : "Yanbu'a",
+                tambahan: bagian.join(' & ')
+            };
+        }
+
+        function skorAwalNilai(mapel) {
+            if (!mapel || mapel === 'Absensi' || getMapelGabungan(mapel) || modeBacaNilai(mapel) !== 'manual') return 'L';
+            return 'ANGKA';
+        }
+
+        function tampilkanSkorTambahan() {
+            const aktif = !document.getElementById('form-nilai-tambahan').classList.contains('hidden');
+            const angka = aktif && document.getElementById('in-nilai-skor-tambahan').value === 'ANGKA';
+            const input = document.getElementById('in-nilai-angka-tambahan');
+            input.classList.toggle('hidden', !angka);
+            input.required = angka && document.getElementById('admin-kategori').value === 'nilai';
+        }
+
+        function cekMapelLainnya(v, ubahPilihan = false) {
+            const inputManual = document.getElementById('in-nilai-mapel-input');
+            inputManual.classList.toggle('hidden', v !== 'LAINNYA');
+            const mapel = getMapelInputNilai();
+            const gabungan = document.getElementById('edit-nilai-id').value ? null : getMapelGabungan(mapel);
+            const utama = document.getElementById('label-nilai-utama');
+            const tambahan = document.getElementById('form-nilai-tambahan');
+            utama.classList.toggle('hidden', !gabungan);
+            tambahan.classList.toggle('hidden', !gabungan);
+            utama.textContent = gabungan?.utama || '';
+            document.getElementById('label-nilai-tambahan').textContent = gabungan?.tambahan || '';
+
+            const skor = document.getElementById('in-nilai-skor');
+            if (ubahPilihan) {
+                document.getElementById('in-nilai-mode').value = modeBacaNilai(gabungan?.utama || mapel);
+                skor.value = skorAwalNilai(mapel);
+                ['materi-tambahan', 'skor-tambahan', 'angka-tambahan'].forEach(field => {
+                    document.getElementById('in-nilai-' + field).value = '';
+                });
             }
+            tampilkanSkorTambahan();
+            cekSkorAngka(skor.value);
         }
 
         function cekSkorAngka(v) {
-            const mapelVal = document.getElementById('in-nilai-mapel')?.value || '';
-            const isEkskul = /ekstrakurikuler|ekskul/i.test(mapelVal);
-            const isYanbua = /^yanbu/i.test(mapelVal);
-            const isQuran = mapelVal === "Al-Qur'an";
-            const isAbsensi = mapelVal === 'Absensi';
-            const isMapelUmum = Boolean(mapelVal) && !isEkskul && !isYanbua && !isQuran && !isAbsensi && mapelVal !== 'LAINNYA';
-
-            if (isEkskul || isMapelUmum) return;
-
-            const skorAngkaInput = document.getElementById('in-nilai-skor-angka');
-            if (skorAngkaInput) {
-                skorAngkaInput.classList.toggle('hidden', v !== 'ANGKA');
-                skorAngkaInput.required = v === 'ANGKA';
-                skorAngkaInput.placeholder = "Nilai Angka";
-            }
-
-            const isIzinAlfa = v === 'IJIN' || v === 'ALFA' || isAbsensi;
-            document.getElementById('mode-materi-otomatis')?.classList.toggle('hidden', isIzinAlfa || !isYanbua);
-            document.getElementById('mode-materi-alquran')?.classList.toggle('hidden', isIzinAlfa || !isQuran);
-            document.getElementById('in-nilai-materi-manual')?.classList.toggle('hidden', !isIzinAlfa);
+            const mapel = getMapelInputNilai();
+            const isEkskul = /ekstrakurikuler|ekskul/i.test(mapel) && !getMapelGabungan(mapel);
+            const mode = document.getElementById('in-nilai-mode');
+            const manual = mapel === 'Absensi' || isEkskul || v === 'IJIN' || v === 'ALFA';
+            mode.disabled = manual;
+            const modeAktif = manual ? 'manual' : mode.value;
+            document.getElementById('mode-materi-otomatis').classList.toggle('hidden', modeAktif !== 'jilid');
+            document.getElementById('mode-materi-alquran').classList.toggle('hidden', modeAktif !== 'juz');
+            document.getElementById('in-nilai-materi-manual').classList.toggle('hidden', modeAktif !== 'manual');
+            document.getElementById('wrap-skor-pilihan').classList.toggle('hidden', isEkskul);
+            document.getElementById('in-nilai-skor').disabled = isEkskul;
+            const skorAngka = document.getElementById('in-nilai-skor-angka');
+            const angka = Boolean(mapel) && !isEkskul && v === 'ANGKA';
+            skorAngka.classList.toggle('hidden', !angka);
+            skorAngka.required = angka && document.getElementById('admin-kategori').value === 'nilai';
 
             const skorSelect = document.getElementById('in-nilai-skor');
             const infoBadge = document.getElementById('info-warna-skor');
@@ -3429,6 +3437,256 @@
                     infoBadge.className += 'bg-emerald-100 text-emerald-800';
                     infoBadge.innerText = 'L+ : Lancar Sekali';
                 }
+            }
+        }
+
+        const nilaiLamaMenungguDihapus = new Set();
+
+        function pilihOpsiNilai(select, value, kelas) {
+            let opsi = Array.from(select.options).find(item =>
+                item.value === value && (kelas === undefined || item.dataset.kelas === kelas)
+            );
+            if (!opsi) {
+                opsi = new Option(value, value);
+                if (kelas !== undefined) opsi.dataset.kelas = kelas;
+                select.add(opsi);
+            }
+            select.selectedIndex = opsi.index;
+        }
+
+        function bukaEditNilai(id) {
+            if (!isAdminActive) return;
+            const data = masterData.nilai.find(n => String(n.id) === String(id));
+            if (!data || data._offline) return;
+            const get = field => document.getElementById('in-nilai-' + field);
+            const materi = String(data.materi ?? '');
+            const tanggal = materi.match(/\s*\(\s*(\d{2})\/(\d{2})\/(\d{4})\s*\)\s*$/);
+            const teks = tanggal ? materi.slice(0, tanggal.index) : materi;
+            const izin = data.mapel === 'Antrean Izin';
+            const mapel = izin ? 'Absensi' : String(data.mapel ?? '');
+            const skor = izin ? 'IJIN' : String(data.skor ?? '').trim().toUpperCase();
+            const skorAngka = skor !== '' && Number.isFinite(Number(skor));
+            const bagianJilid = teks.match(/^(JILID\s+(?:PEMULA|[1-7])|BAB)\s+(?:HAL(?:AMAN)?\.?\s*)?(\d+)$/i);
+            const bagianJuz = teks.match(/^Juz\s+(\d+)(?:\s+Ayat\s+(\d+))?$/i);
+
+            closeMasterModal();
+            switchTab('admin');
+            document.getElementById('admin-kategori').value = 'nilai';
+            document.getElementById('edit-nilai-id').value = data.id;
+            document.getElementById('edit-nilai-indicator').classList.remove('hidden');
+            pilihOpsiNilai(get('kelas-filter'), String(data.kelas ?? ''));
+            filterSantriByKelasForNilai();
+            changeAdminForm();
+            pilihOpsiNilai(get('nama'), data.nama, String(data.kelas ?? ''));
+
+            get('mapel').value = Array.from(get('mapel').options).some(opt => opt.value === mapel) ? mapel : 'LAINNYA';
+            get('mapel-input').value = get('mapel').value === 'LAINNYA' ? mapel : '';
+            get('tgl').value = tanggal ? `${tanggal[3]}-${tanggal[2]}-${tanggal[1]}` : '';
+            get('mode').value = 'manual';
+            get('materi-manual').value = teks || (izin ? 'Izin Tidak Masuk' : '');
+            get('ayat').value = '';
+            get('skor').value = skorAngka ? 'ANGKA' : skor;
+            if (!get('skor').value) get('skor').value = 'L';
+            get('skor-angka').value = skorAngka ? skor : '';
+
+            if (bagianJilid && Number(bagianJilid[2]) >= 1 && Number(bagianJilid[2]) <= 150) {
+                get('mode').value = 'jilid';
+                get('tingkat').value = bagianJilid[1].toUpperCase().replace(/\s+/g, ' ');
+                get('halaman').value = String(Number(bagianJilid[2]));
+            } else if (bagianJuz && Number(bagianJuz[1]) >= 1 && Number(bagianJuz[1]) <= 30) {
+                get('mode').value = 'juz';
+                get('juz').value = 'Juz ' + Number(bagianJuz[1]);
+                get('ayat').value = bagianJuz[2] || '';
+            }
+            cekMapelLainnya(get('mapel').value);
+            if (nilaiLamaMenungguDihapus.has(String(id))) {
+                showToast("Nilai baru sudah tersimpan. Tekan Simpan untuk mencoba menghapus nilai lama.");
+            }
+        }
+
+        function hapusNilaiDiServer(id) {
+            return fetch(WORKER_URL + '/delete-data', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tabel: 'nilai', id })
+            });
+        }
+
+        async function hapusNilaiSantri(id, tombol) {
+            if (!isAdminActive || tombol.disabled) return;
+            const status = tombol.closest('details').querySelector('[role="status"]');
+            const data = masterData.nilai.find(n => String(n.id) === String(id));
+            if (!data || data._offline) {
+                status.textContent = "Nilai sudah tidak tersedia. Buka kembali Hasil Studi.";
+                return;
+            }
+            if (!navigator.onLine) {
+                status.textContent = "Hubungkan internet untuk menghapus nilai ini.";
+                return;
+            }
+
+            tombol.disabled = true;
+            status.textContent = "Menghapus nilai…";
+            const keadaanModal = currentModalState;
+            try {
+                const res = await hapusNilaiDiServer(data.id);
+                if (!res.ok) {
+                    status.textContent = `Server menolak penghapusan (HTTP ${res.status}). Coba lagi.`;
+                    return;
+                }
+
+                // The Worker can respond successfully even if the record still exists.
+                const hasil = await fetch(WORKER_URL + '/get-data', { cache: 'no-store' });
+                if (!hasil.ok) throw new Error('Gagal memeriksa hasil penghapusan');
+                const terbaru = await hasil.json();
+                if (!Array.isArray(terbaru.nilai)) throw new Error('Daftar nilai tidak tersedia');
+                if (terbaru.nilai.some(n => String(n.id) === String(id))) {
+                    status.textContent = "Nilai masih tercatat di server. Coba hapus lagi.";
+                    return;
+                }
+
+                nilaiLamaMenungguDihapus.delete(String(id));
+                try { localStorage.setItem(CACHE_DATA_KEY, JSON.stringify(terbaru)); } catch (err) {}
+                terapkanDataKeState(terbaru);
+                showToast("Nilai dihapus!", "fa-trash", "text-red-500");
+                if (currentModalState === keadaanModal &&
+                    !document.getElementById('modal-master-overlay').classList.contains('hidden')) {
+                    renderNilaiAkhir(keadaanModal.nama, keadaanModal.kelas, keadaanModal.tahun, keadaanModal.skor);
+                }
+            } catch (err) {
+                status.textContent = "Penghapusan belum dapat dikonfirmasi. Periksa koneksi lalu coba lagi.";
+            } finally {
+                tombol.disabled = false;
+            }
+        }
+
+        function tambahNilaiDiServer(payload) {
+            return fetch(WORKER_URL + '/add-nilai', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+        }
+
+        async function simpanPerubahanNilai(id, payload) {
+            if (!navigator.onLine) {
+                showToast("Hubungkan internet untuk mengedit nilai.", "fa-wifi", "text-amber-600");
+                return;
+            }
+            try {
+                if (!nilaiLamaMenungguDihapus.has(id)) {
+                    const res = await tambahNilaiDiServer(payload);
+                    if (!res.ok) throw new Error('Gagal menyimpan pengganti');
+                    nilaiLamaMenungguDihapus.add(id);
+                }
+                const lama = masterData.nilai.find(n => String(n.id) === id);
+                const res = await hapusNilaiDiServer(lama?.id ?? id);
+                if (!res.ok) throw new Error('Gagal menghapus nilai lama');
+                nilaiLamaMenungguDihapus.delete(id);
+                masterData.nilai = masterData.nilai.filter(n => String(n.id) !== id);
+                batalEditNilai();
+                showToast("Perubahan nilai disimpan!");
+                await loadData();
+                switchTab('panel');
+                const rekap = currentModalState;
+                const santriSama = rekap.type === 'nilai_hasil' && rekap.nama === payload.nama && rekap.kelas === payload.kelas;
+                renderNilaiAkhir(payload.nama, payload.kelas, santriSama ? rekap.tahun : '', santriSama ? rekap.skor : '');
+            } catch (err) {
+                showToast(nilaiLamaMenungguDihapus.has(id)
+                    ? "Nilai baru tersimpan. Tekan Simpan lagi untuk menghapus nilai lama."
+                    : "Perubahan belum tersimpan. Coba lagi saat terhubung.", "fa-wifi", "text-amber-600");
+            }
+        }
+
+        async function simpanFormNilai() {
+            if (!isAdminActive) return;
+            const get = field => document.getElementById('in-nilai-' + field);
+            const nama = get('nama');
+            const mapel = getMapelInputNilai();
+            const editId = document.getElementById('edit-nilai-id').value;
+            const tombol = document.getElementById('btn-submit-admin');
+            if (tombol.disabled) return;
+            if (!nama.value || !mapel) {
+                showToast(!nama.value ? "Pilih nama santri terlebih dahulu!" : "Pilih atau ketik nama pelajaran!", "fa-user", "text-amber-600");
+                (!nama.value ? nama : get('mapel')).focus();
+                return;
+            }
+
+            const gabungan = editId ? null : getMapelGabungan(mapel);
+            const mapelUtama = gabungan?.utama || mapel;
+            const ekskul = /ekstrakurikuler|ekskul/i.test(mapelUtama);
+            const mode = get('mode').disabled ? 'manual' : get('mode').value;
+            const nilai = get('skor').value;
+            const skor = ekskul ? 'KEGIATAN' : nilai === 'ANGKA' ? get('skor-angka').value : nilai;
+            const tanggal = get('tgl').value;
+            const akhiran = tanggal ? ` (${tanggal.split('-').reverse().join('/')})` : '';
+            let materi = get('materi-manual').value.trim();
+            if (mode === 'jilid') materi = `${get('tingkat').value} Hal ${get('halaman').value}`;
+            if (mode === 'juz') materi = get('juz').value + (get('ayat').value ? ' Ayat ' + get('ayat').value : '');
+            if (!materi && !editId) materi = ekskul ? 'Kegiatan Ekstrakurikuler Jumat' : mapel === 'Absensi' ? 'Tidak Mengikuti Pelajaran' : 'Materi Pelajaran';
+
+            const santri = { nama: nama.value, kelas: nama.selectedOptions[0]?.dataset.kelas || '' };
+            const data = [{ ...santri, mapel: mapelUtama, materi: materi + akhiran, skor }];
+            if (gabungan) {
+                const pilihan = get('skor-tambahan').value;
+                if (!pilihan) {
+                    showToast("Pilih nilai untuk pelajaran kedua!", "fa-check", "text-amber-600");
+                    get('skor-tambahan').focus();
+                    return;
+                }
+                data.push({
+                    ...santri,
+                    mapel: gabungan.tambahan,
+                    materi: (get('materi-tambahan').value.trim() || 'Materi Pelajaran') + akhiran,
+                    skor: pilihan === 'ANGKA' ? get('angka-tambahan').value : pilihan
+                });
+            }
+
+            tombol.disabled = true;
+            try {
+                if (editId) {
+                    await simpanPerubahanNilai(editId, data[0]);
+                    return;
+                }
+
+                let tersimpan = 0;
+                let offline = 0;
+                for (const item of data) {
+                    let res;
+                    if (navigator.onLine) {
+                        try { res = await tambahNilaiDiServer(item); } catch (err) {}
+                    }
+                    if (!res) {
+                        simpanAntreanNilaiOffline(item);
+                        offline++;
+                    } else if (res.ok) {
+                        tersimpan++;
+                    } else {
+                        if (tersimpan || offline) {
+                            get('mapel').value = 'LAINNYA';
+                            get('mapel-input').value = item.mapel;
+                            get('mode').value = 'manual';
+                            get('materi-manual').value = get('materi-tambahan').value;
+                            get('skor').value = get('skor-tambahan').value;
+                            get('skor-angka').value = get('angka-tambahan').value;
+                            cekMapelLainnya('LAINNYA');
+                            showToast("Nilai pertama sudah dicatat. Coba simpan lagi untuk nilai kedua.", "fa-wifi", "text-amber-600");
+                        } else {
+                            showToast("Nilai belum tersimpan. Coba lagi.", "fa-wifi", "text-red-500");
+                        }
+                        if (tersimpan) await loadData();
+                        return;
+                    }
+                }
+
+                siapkanInputNilaiBerikutnya();
+                showToast(offline ? "Nilai dicatat. Antrean offline dikirim saat jaringan pulih." : `${tersimpan} nilai berhasil disimpan!`,
+                    offline ? "fa-plane" : "fa-check", offline ? "text-amber-600" : "text-emerald-600");
+                if (tersimpan) await loadData();
+            } catch (err) {
+                showToast("Penyimpanan terhenti. Periksa riwayat nilai dan antrean offline.", "fa-wifi", "text-red-500");
+            } finally {
+                tombol.disabled = false;
             }
         }
 
